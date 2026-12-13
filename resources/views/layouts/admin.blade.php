@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', '後台首頁')｜{{ config('app.name') }}</title>
+    <title>@yield('title', $placeholder ?? '後台首頁')｜{{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-800 antialiased">
@@ -22,6 +22,9 @@
     <main class="p-6">
         @hasSection('content')
             @yield('content')
+        @elseif (isset($placeholder))
+            <h1 class="text-lg font-semibold">{{ $placeholder }}</h1>
+            <p class="mt-2 text-slate-600">此功能在後續里程碑完成。</p>
         @else
             <h1 class="text-lg font-semibold">後台首頁</h1>
             <p class="mt-2 text-slate-600">歡迎，{{ auth()->user()->name }}。</p>

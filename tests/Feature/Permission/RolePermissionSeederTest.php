@@ -24,12 +24,12 @@ test('seeder 建立三種角色與全部權限', function () {
         'owner' => '老闆',
         'support' => '客服',
         'warehouse' => '倉管',
-    ])->and(Permission::count())->toBe(count(RolePermissionSeeder::PERMISSIONS));
+    ])->and(Permission::count())->toBe(count(Permission::ALL));
 });
 
 test('老闆擁有全部權限', function () {
     expect(permissionKeysOf(Role::OWNER))
-        ->toEqual(collect(RolePermissionSeeder::PERMISSIONS)->keys()->sort()->values()->all());
+        ->toEqual(collect(Permission::ALL)->keys()->sort()->values()->all());
 });
 
 test('客服與倉管只拿到各自的權限', function () {
@@ -45,7 +45,7 @@ test('seeder 重複執行不會產生重複資料', function () {
     $this->seed(RolePermissionSeeder::class);
 
     expect(Role::count())->toBe(3)
-        ->and(Permission::count())->toBe(count(RolePermissionSeeder::PERMISSIONS))
+        ->and(Permission::count())->toBe(count(Permission::ALL))
         ->and(DB::table('permission_role')->count())->toBe(10 + 6 + 4);
 });
 

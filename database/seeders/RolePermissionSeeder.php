@@ -7,24 +7,11 @@ use App\Models\Role;
 use Illuminate\Database\Seeder;
 
 /**
- * 三種角色與權限的預設資料。這裡的對照表是角色權限的唯一來源，
- * 重複執行只會把資料庫對齊成這份表，不會產生重複資料。
+ * 三種角色與權限的預設資料。權限清單在 Permission::ALL，角色對照表在這裡，
+ * 重複執行只會把資料庫對齊成這兩份表，不會產生重複資料。
  */
 class RolePermissionSeeder extends Seeder
 {
-    /** @var array<string, string> 權限代號 => 說明 */
-    public const PERMISSIONS = [
-        'orders.view' => '查看訂單列表與明細',
-        'orders.update' => '修改訂單狀態與收件資料',
-        'orders.import' => '匯入蝦皮、momo 模擬訂單',
-        'inventory.view' => '查看庫存',
-        'inventory.update' => '調整庫存',
-        'shipments.manage' => '建立物流單、更新物流狀態',
-        'payments.view' => '查看金流紀錄',
-        'notifications.view' => '查看通知紀錄',
-        'reports.view' => '查看報表',
-        'exports.run' => '匯出 ERP 檔案',
-    ];
 
     /** @var array<string, array{label: string, permissions: list<string>|'*'}> */
     public const ROLES = [
@@ -56,7 +43,7 @@ class RolePermissionSeeder extends Seeder
 
     public function run(): void
     {
-        foreach (self::PERMISSIONS as $key => $description) {
+        foreach (Permission::ALL as $key => $description) {
             Permission::updateOrCreate(['key' => $key], ['description' => $description]);
         }
 
@@ -66,7 +53,7 @@ class RolePermissionSeeder extends Seeder
             $role = Role::updateOrCreate(['name' => $name], ['label' => $definition['label']]);
 
             $keys = $definition['permissions'] === '*'
-                ? array_keys(self::PERMISSIONS)
+                ? array_keys(Permission::ALL)
                 : $definition['permissions'];
 
             $role->permissions()->sync($permissionIds->only($keys)->values());
