@@ -1,58 +1,55 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 多通路訂單整合後台
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+一家小品牌同時在自家官網、蝦皮、momo 銷售，所有訂單收進同一個後台，統一處理出貨、庫存、付款、通知與報表。
 
-## About Laravel
+> 蝦皮、momo 的訂單是模擬資料（模擬訂單檔或模擬 API），沒有串接真實平台。
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Demo
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+（待 MS9 上線後補：demo 網址、三組 demo 帳號）
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## 三個故事
 
-## Learning Laravel
+（待 MS10 補，各連到對應的測試檔）
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. 不會賣超
+2. 付款通知不重複入帳
+3. 權限照角色走
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 技術棧
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- Laravel 13、PHP 8.4、MySQL 8.0
+- Pest 4（測試跑在 MySQL 的 `testing` 資料庫）
+- Tailwind CSS 4、Alpine.js 3、Vite
+- 本機開發：Docker（Laravel Sail 的 `compose.yaml`，用 `docker compose` 指令操作）
 
-## Agentic Development
+## 本機啟動
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+需要 Docker Desktop。以下指令都在專案根目錄執行。
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cp .env.example .env
+docker compose up -d
+docker compose exec -T laravel.test composer install
+docker compose exec -T laravel.test php artisan key:generate
+docker compose exec -T laravel.test php artisan migrate
+docker compose exec -T laravel.test npm install
+docker compose exec -T laravel.test npm run dev
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+開 http://localhost/ 。
 
-## Contributing
+跑測試：
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+docker compose exec -T laravel.test php artisan test
+```
 
-## Code of Conduct
+### 在 Windows 上開發
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+在 Windows 上用 Docker 掛載專案資料夾時，容器內收不到檔案變動通知，所以 `vite.config.js` 讓 Vite 改用輪詢偵測檔案變動，並排除 `vendor` 以免輪詢拖慢編譯。
 
-## Security Vulnerabilities
+## AI 協作紀錄
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- [AI_WORKFLOW.md](AI_WORKFLOW.md)：怎麼和 AI 分工施工
+- [AI_LOG.md](AI_LOG.md)：施工過程中的關鍵決策與修正
