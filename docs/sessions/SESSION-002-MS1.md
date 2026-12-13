@@ -24,7 +24,7 @@
 - vite.config.js 開輪詢並排除 vendor：在 Windows 上用 Docker 掛載專案資料夾時，容器內收不到檔案變動通知；只開輪詢不排除 vendor 時，Vite 常態吃 60% CPU、CSS 編譯要 60 秒，排除後降到 3.7% 與 1.6 秒。輪詢間隔 1000ms
 - 文件措辭（使用者要求）：寫進專案的說明要用通用說法，例如「在 Windows 上用 Docker 掛載專案資料夾時，收不到檔案變動通知」，不要寫只有使用者自己知道的環境細節（例如哪一個磁碟槽）
 - 新增兩支防退化測試（tests/ 在範圍內）：FrontendToolingTest 檢查 Vite 輪詢、排除 vendor、HMR host、Alpine；ProjectDocsTest 檢查三份文件存在、README 不是 Laravel 預設。兩支都實際把設定拿掉驗證過會失敗
-- 施工紀錄（沿用 SESSION-001 的規定，往後每個 session 照做）：每完成一個任務（檢查點），把該任務實際執行的指令追加到 `D:\brian_data\side_project\dev-notes\build-log.md`。這個檔案在專案資料夾外、不進 git、不屬 files_in_scope，使用者已同意寫入。格式：每個任務一節，寫任務編號與標題；依序列出指令（整行可複製，註明在哪台機器、哪個資料夾執行）；每行指令一句白話說明；遇到的錯誤與解法。T1 到 T5 已寫
+- 施工紀錄（沿用 SESSION-001 的規定，往後每個 session 照做）：每完成一個任務（檢查點），把該任務實際執行的指令追加到 `../dev-notes/build-log.md`（專案資料夾的上一層）。這個檔案在專案資料夾外、不進 git、不屬 files_in_scope，使用者已同意寫入。格式：每個任務一節，寫任務編號與標題；依序列出指令（整行可複製，註明在哪台機器、哪個資料夾執行）；每行指令一句白話說明；遇到的錯誤與解法。T1 到 T5 已寫
 - GitHub repo 與 push 由使用者自己執行，AI 不執行。指令：`gh auth status`，然後 `gh repo create multichannel-orders --public --source . --remote origin --push`；不用 gh 的話，在 GitHub 網頁建空 repo 後執行 `git remote add origin https://github.com/<帳號>/multichannel-orders.git` 與 `git push -u origin main`。公開或私人由使用者決定
 
 ## 已知問題與風險
@@ -33,11 +33,11 @@
 - APP_URL 是 http://localhost:8000，但服務實際在 http://localhost/（port 80）；改要動環境檔，先問使用者
 - Vite 啟動時警告缺少選用套件 fontaine（字型 fallback 最佳化），不影響功能，沒有處理
 - Vite 開發伺服器沒有常駐，要看熱更新時執行 `docker compose exec -T laravel.test npm run dev`
-- 這台筆電記憶體吃緊、Docker Desktop 曾中途停掉；本 session 也遇到容器在 session 中斷後停掉，開工前先確認 `docker info` 與 `docker compose ps`
+- 開發機記憶體不足時 Docker Desktop 可能中途停掉；本 session 也遇到容器在 session 中斷後停掉，開工前先確認 `docker info` 與 `docker compose ps`
 - 在 Git Bash 執行 composer、npm 或 docker 指令時，別用 `| tail` 判斷成敗，要看 `${PIPESTATUS[0]}`
 - config.platform.php 是 8.4.1，MS9 實測主機 PHP 修補版號後要再確認
 
 ## 新視窗開場提示
 ```text
-請依專案規則檔的施工協議開工。先讀 docs/progress.json，再讀交接清單 docs/sessions/SESSION-002-MS1.md，接著讀 docs/PLAN.md 的 MS2，複述本 session 目標後再動手。每完成一個任務都要照交接清單「決策紀錄」的規定，把實際指令追加到 D:\brian_data\side_project\dev-notes\build-log.md。
+請依專案規則檔的施工協議開工。先讀 docs/progress.json，再讀交接清單 docs/sessions/SESSION-002-MS1.md，接著讀 docs/PLAN.md 的 MS2，複述本 session 目標後再動手。每完成一個任務都要照交接清單「決策紀錄」的規定，把實際指令追加到 ../dev-notes/build-log.md（專案資料夾的上一層）。
 ```

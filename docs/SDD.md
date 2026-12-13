@@ -65,7 +65,7 @@
 - 前端：Blade、Tailwind CSS、Alpine.js、Vite
 - 後端：PHP 8.4、Laravel 13
 - 資料：MySQL 8.0（本機用 Docker 容器，主機是 MySQL 8.0）；測試也跑在 MySQL 上，不用 SQLite。主機不提供 Redis，cache、session 用 file 或 database driver。
-- 部署：本機：Windows 上的 Docker Desktop，使用 Sail 產生的 compose.yaml（PHP 8.4、MySQL 8.0、Mailpit），以 docker compose 指令操作，專案放 D 槽。demo：使用者自有的 cPanel 虛擬主機，子網域 orders.brian4ai.com 的根目錄指到專案的 public/；主機沒有 SSH 與 Git，所以在本機 build 後打包 zip（含 vendor/、public/build/）上傳，artisan 指令與每天重設資料用 cPanel Cron 執行。
+- 部署：本機：Windows 上的 Docker Desktop，使用 Sail 產生的 compose.yaml（PHP 8.4、MySQL 8.0、Mailpit），以 docker compose 指令操作。demo：使用者自有的 cPanel 虛擬主機，子網域 orders.brian4ai.com 的根目錄指到專案的 public/；主機沒有 SSH 與 Git，所以在本機 build 後打包 zip（含 vendor/、public/build/）上傳，artisan 指令與每天重設資料用 cPanel Cron 執行。
 - 測試：Pest
 
 選型理由：Laravel 13 是現行版，貼近求職市場；PHP 與 MySQL 版本和主機一致，避免上傳後才壞；超賣測試要靠資料庫列鎖，所以測試跑 MySQL；權限用內建 Gate 與 Policy 自己設計，才有故事可講；虛擬主機不能常駐程式，所以通知同步送出、不用佇列。
@@ -139,7 +139,7 @@ AI 在本專案扮演的角色：資深 Laravel 工程師兼教練：每一步�
 ## 待確認問題
 
 - 綠界物流選店結果在本機收不收得到（MS6 查文件確認）
-- D 槽的 Vite 熱更新是否要開輪詢（MS1 實測）
+- 掛載資料夾的 Vite 熱更新是否要開輪詢（MS1 實測）
 - 超賣測試如何模擬同時扣庫存（MS3 決定寫法）
 - 主機上 PHP 8.4 的 CLI 路徑尚未實測（MS9）
 - demo 寄信用 SMTP 還是主機的 sendmail（MS9 決定）

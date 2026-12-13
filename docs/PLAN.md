@@ -49,7 +49,7 @@ session 用量接近 70% 且停在檢查點時寫交接清單，開新視窗接�
 - [ ] MS1-T1：建立 Laravel 13 專案與 Sail 的 compose.yaml（PHP 8.4、MySQL 8.0、Mailpit），以 docker compose 指令操作，不用 sail 腳本
 - [ ] MS1-T2：composer.json 設 config.platform.php 為 8.4；加 .gitattributes（eol=lf）與 .editorconfig；git init 並做第一個 commit
 - [ ] MS1-T3：測試資料庫改用 MySQL 的 testing 資料庫，Pest 範例測試跑通
-- [ ] MS1-T4：設定 Tailwind CSS、Alpine.js、Vite，實測熱更新；偵測不到 D 槽檔案變動就開 Vite 輪詢
+- [ ] MS1-T4：設定 Tailwind CSS、Alpine.js、Vite，實測熱更新；偵測不到掛載資料夾的檔案變動就開 Vite 輪詢
 - [ ] MS1-T5：建立 README、AI_WORKFLOW.md、AI_LOG.md 骨架；列出建 GitHub repo 與 push 的指令，由使用者自己執行
 
 | 驗收 | 標準 | 驗證方式 |
