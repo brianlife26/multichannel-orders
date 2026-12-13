@@ -31,11 +31,11 @@
     },
     {
       "id": "MS2",
-      "status": "todo",
+      "status": "doing",
       "tasks": [
         {
           "id": "MS2-T1",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "MS2-T2",
