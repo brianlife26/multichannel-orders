@@ -1,0 +1,1033 @@
+{
+  "schema": "sdd-spec/v1",
+  "meta": {
+    "name": "多通路訂單整合後台",
+    "slug": "multichannel-orders",
+    "version": "0.1.0",
+    "created": "2026-12-12",
+    "language": "zh-TW"
+  },
+  "project_type": "web-development",
+  "goal": {
+    "one_liner": "一家小品牌同時在自家官網、蝦皮、momo 賣東西，所有訂單收進同一個後台，統一處理出貨、庫存、付款、通知與報表。",
+    "problem": "多通路各自一套後台，訂單要分開處理，庫存各算各的容易賣超，付款、出貨、通知與報表都要人工對齊。",
+    "users": [
+      "老闆",
+      "客服",
+      "倉管",
+      "面試官（透過 demo 網址與 GitHub 檢視作品）"
+    ],
+    "success": "demo 網址可以打開，三組帳號可以登入；測試卡可以付款，超商地圖可以選門市，通知紀錄頁有資料；GitHub 上有 README、三個故事、三個關鍵測試、至少 8 個 PR、兩份 AI 紀錄；一段 2～3 分鐘的錄影。"
+  },
+  "features": {
+    "must": [
+      {
+        "id": "F1",
+        "name": "登入與三角色",
+        "desc": "老闆、客服、倉管三種角色，畫面與操作依角色權限顯示與阻擋。"
+      },
+      {
+        "id": "F2",
+        "name": "官網下單頁",
+        "desc": "簡單的官網下單頁，產生官網通路的訂單。"
+      },
+      {
+        "id": "F3",
+        "name": "蝦皮、momo 模擬訂單匯入",
+        "desc": "用模擬訂單檔或模擬 API 匯入，README 標明是模擬的。"
+      },
+      {
+        "id": "F4",
+        "name": "統一訂單列表",
+        "desc": "三個通路的訂單在同一個列表，可依通路、狀態篩選。"
+      },
+      {
+        "id": "F5",
+        "name": "共用庫存與防超賣",
+        "desc": "三個通路共用一份庫存，同時搶最後一件時不會賣超。"
+      },
+      {
+        "id": "F6",
+        "name": "綠界金流",
+        "desc": "綠界測試環境付款，付款通知冪等處理、不重複入帳，有金流紀錄頁。"
+      },
+      {
+        "id": "F7",
+        "name": "綠界物流",
+        "desc": "超商門市地圖選店、建立物流單，物流狀態用標明「測試用」的按鈕模擬。"
+      },
+      {
+        "id": "F8",
+        "name": "LINE 與 Email 通知",
+        "desc": "LINE Messaging API 加 Email 通知，有通知紀錄頁。"
+      },
+      {
+        "id": "F9",
+        "name": "報表",
+        "desc": "依通路、期間的銷售與訂單報表。"
+      },
+      {
+        "id": "F10",
+        "name": "ERP 匯出",
+        "desc": "把訂單匯出成 ERP 可匯入的檔案格式。"
+      },
+      {
+        "id": "F11",
+        "name": "三個關鍵測試",
+        "desc": "不會賣超、付款通知不重複入帳、權限照角色走，各有自動化測試。"
+      },
+      {
+        "id": "F12",
+        "name": "demo 上線",
+        "desc": "部署到 orders.brian4ai.com，每天重設資料，三組 demo 帳號；部署前要使用者同意。"
+      },
+      {
+        "id": "F13",
+        "name": "文件與 AI 紀錄",
+        "desc": "README 三個故事、AI_WORKFLOW.md、AI_LOG.md。"
+      }
+    ],
+    "should": [
+      {
+        "id": "F14",
+        "name": "低庫存提醒",
+        "desc": "庫存低於門檻時在後台提示並發通知。"
+      }
+    ],
+    "could": [
+      {
+        "id": "F15",
+        "name": "多店家",
+        "desc": "一個後台管理多個品牌或店家。"
+      },
+      {
+        "id": "F16",
+        "name": "n8n 串接",
+        "desc": "用 n8n 做通知或匯出的自動化流程。"
+      }
+    ]
+  },
+  "deferred": [
+    "F15",
+    "F16"
+  ],
+  "role": "資深 Laravel 工程師兼教練：每一步說明在做什麼、為什麼這樣做；對外動作（push、部署、建帳號）只列指令，不自己執行。",
+  "tech_stack": {
+    "frontend": [
+      "Blade",
+      "Tailwind CSS",
+      "Alpine.js",
+      "Vite"
+    ],
+    "backend": [
+      "PHP 8.4",
+      "Laravel 13"
+    ],
+    "data": "MySQL 8.0（本機用 Docker 容器，主機是 MySQL 8.0）；測試也跑在 MySQL 上，不用 SQLite。主機不提供 Redis，cache、session 用 file 或 database driver。",
+    "deploy": "本機：Windows 上的 Docker Desktop，使用 Sail 產生的 compose.yaml（PHP 8.4、MySQL 8.0、Mailpit），以 docker compose 指令操作，專案放 D 槽。demo：使用者自有的 cPanel 虛擬主機，子網域 orders.brian4ai.com 的根目錄指到專案的 public/；主機沒有 SSH 與 Git，所以在本機 build 後打包 zip（含 vendor/、public/build/）上傳，artisan 指令與每天重設資料用 cPanel Cron 執行。",
+    "testing": [
+      "Pest"
+    ],
+    "rationale": "Laravel 13 是現行版，貼近求職市場；PHP 與 MySQL 版本和主機一致，避免上傳後才壞；超賣測試要靠資料庫列鎖，所以測試跑 MySQL；權限用內建 Gate 與 Policy 自己設計，才有故事可講；虛擬主機不能常駐程式，所以通知同步送出、不用佇列。"
+  },
+  "architecture": {
+    "overview": "單一 Laravel 應用，分前台（官網下單頁）與後台（訂單、庫存、金流、物流、通知、報表、匯出）。各通路訂單一律先轉成同一種 Order，後續流程不分通路。商業邏輯放 app/Services/，Controller 只負責接收請求與回應。",
+    "modules": [
+      {
+        "id": "M1",
+        "name": "認證與權限",
+        "responsibility": "登入、角色、權限、Gate 與 Policy；每個後台動作都經 Policy 檢查，不只藏按鈕",
+        "paths": [
+          "app/Policies/",
+          "app/Models/Role.php",
+          "app/Models/Permission.php",
+          "app/Http/Controllers/Auth/"
+        ]
+      },
+      {
+        "id": "M2",
+        "name": "訂單",
+        "responsibility": "統一訂單列表、篩選、狀態流轉",
+        "paths": [
+          "app/Models/Order.php",
+          "app/Models/OrderItem.php",
+          "app/Http/Controllers/Admin/"
+        ]
+      },
+      {
+        "id": "M3",
+        "name": "通路匯入",
+        "responsibility": "蝦皮、momo 模擬訂單轉成 Order；通路＋通路訂單號唯一，重複匯入不產生重複訂單",
+        "paths": [
+          "app/Services/Channels/",
+          "database/mock-data/"
+        ]
+      },
+      {
+        "id": "M4",
+        "name": "庫存",
+        "responsibility": "交易中依商品 id 排序後 lockForUpdate 扣庫存，防超賣並寫庫存異動紀錄",
+        "paths": [
+          "app/Services/Inventory/"
+        ]
+      },
+      {
+        "id": "M5",
+        "name": "金流",
+        "responsibility": "綠界測試環境付款、接收付款通知（綠界交易編號唯一、重複通知回 1|OK 但不重複入帳）、金流紀錄頁",
+        "paths": [
+          "app/Services/Payment/"
+        ]
+      },
+      {
+        "id": "M6",
+        "name": "物流",
+        "responsibility": "超商地圖選店、建立物流單、標明「測試用」的狀態按鈕",
+        "paths": [
+          "app/Services/Logistics/"
+        ]
+      },
+      {
+        "id": "M7",
+        "name": "通知",
+        "responsibility": "LINE Messaging API 與 Email 同步送出，每次寫通知紀錄",
+        "paths": [
+          "app/Services/Notifications/"
+        ]
+      },
+      {
+        "id": "M8",
+        "name": "報表與匯出",
+        "responsibility": "依通路與期間的報表、自訂欄位的 ERP 匯出 CSV",
+        "paths": [
+          "app/Services/Reports/",
+          "app/Services/Export/"
+        ]
+      },
+      {
+        "id": "M9",
+        "name": "官網下單",
+        "responsibility": "前台下單頁，產生官網通路訂單並導向綠界付款",
+        "paths": [
+          "app/Http/Controllers/Storefront/",
+          "resources/views/storefront/"
+        ]
+      },
+      {
+        "id": "M10",
+        "name": "demo 維運",
+        "responsibility": "每天重設資料、三組 demo 帳號、打包部署",
+        "paths": [
+          "app/Console/Commands/",
+          "database/seeders/",
+          "scripts/"
+        ]
+      }
+    ],
+    "data_model": [
+      {
+        "entity": "users",
+        "fields": [
+          "name",
+          "email",
+          "password",
+          "role_id"
+        ]
+      },
+      {
+        "entity": "roles",
+        "fields": [
+          "name",
+          "label"
+        ]
+      },
+      {
+        "entity": "permissions",
+        "fields": [
+          "key",
+          "description"
+        ]
+      },
+      {
+        "entity": "permission_role",
+        "fields": [
+          "permission_id",
+          "role_id"
+        ]
+      },
+      {
+        "entity": "products",
+        "fields": [
+          "sku",
+          "name",
+          "price",
+          "stock",
+          "low_stock_threshold"
+        ]
+      },
+      {
+        "entity": "orders",
+        "fields": [
+          "order_no",
+          "channel",
+          "channel_order_no",
+          "status",
+          "payment_status",
+          "shipping_status",
+          "recipient_name",
+          "recipient_phone",
+          "recipient_email",
+          "total"
+        ]
+      },
+      {
+        "entity": "order_items",
+        "fields": [
+          "order_id",
+          "product_id",
+          "quantity",
+          "unit_price"
+        ]
+      },
+      {
+        "entity": "stock_movements",
+        "fields": [
+          "product_id",
+          "order_id",
+          "change",
+          "reason"
+        ]
+      },
+      {
+        "entity": "payment_transactions",
+        "fields": [
+          "order_id",
+          "merchant_trade_no",
+          "amount",
+          "status",
+          "raw_payload",
+          "received_at"
+        ]
+      },
+      {
+        "entity": "shipments",
+        "fields": [
+          "order_id",
+          "logistics_type",
+          "store_id",
+          "store_name",
+          "logistics_no",
+          "status"
+        ]
+      },
+      {
+        "entity": "notification_logs",
+        "fields": [
+          "order_id",
+          "channel",
+          "recipient",
+          "event",
+          "status",
+          "error",
+          "sent_at"
+        ]
+      },
+      {
+        "entity": "import_batches",
+        "fields": [
+          "channel",
+          "filename",
+          "total",
+          "succeeded",
+          "failed",
+          "errors"
+        ]
+      }
+    ],
+    "interfaces": [
+      {
+        "name": "ChannelImporter::import(file)",
+        "input": "模擬訂單檔",
+        "output": "ImportBatch（成功、失敗筆數與錯誤明細）"
+      },
+      {
+        "name": "InventoryService::reserve(order)",
+        "input": "含品項的訂單",
+        "output": "扣庫存成功，或丟出庫存不足例外且不扣任何一件"
+      },
+      {
+        "name": "POST /payments/ecpay/notify",
+        "input": "綠界付款通知（含 CheckMacValue）",
+        "output": "字串 1|OK；重複通知不重複入帳"
+      },
+      {
+        "name": "Notifier::send(order, event)",
+        "input": "訂單與事件",
+        "output": "每個管道一筆 notification_logs"
+      },
+      {
+        "name": "ErpExporter::export(from, to)",
+        "input": "日期區間",
+        "output": "CSV，欄位定義寫在 docs/erp-export.md"
+      }
+    ]
+  },
+  "milestones": [
+    {
+      "id": "MS1",
+      "title": "環境與專案骨架",
+      "goal": "本機 Docker 能跑 Laravel 13，PHP 8.4 與 MySQL 8.0 版本和主機一致，Pest 測試在 MySQL 上跑通。",
+      "depends_on": [],
+      "features": [],
+      "files_in_scope": [
+        "compose.yaml",
+        "composer.json",
+        "composer.lock",
+        "package.json",
+        "package-lock.json",
+        "vite.config.js",
+        ".gitattributes",
+        ".editorconfig",
+        ".gitignore",
+        ".env.example",
+        "phpunit.xml",
+        "config/database.php",
+        "resources/css/",
+        "resources/js/",
+        "resources/views/",
+        "tests/",
+        "README.md",
+        "AI_WORKFLOW.md",
+        "AI_LOG.md"
+      ],
+      "tasks": [
+        {
+          "id": "MS1-T1",
+          "text": "建立 Laravel 13 專案與 Sail 的 compose.yaml（PHP 8.4、MySQL 8.0、Mailpit），以 docker compose 指令操作，不用 sail 腳本"
+        },
+        {
+          "id": "MS1-T2",
+          "text": "composer.json 設 config.platform.php 為 8.4；加 .gitattributes（eol=lf）與 .editorconfig；git init 並做第一個 commit"
+        },
+        {
+          "id": "MS1-T3",
+          "text": "測試資料庫改用 MySQL 的 testing 資料庫，Pest 範例測試跑通"
+        },
+        {
+          "id": "MS1-T4",
+          "text": "設定 Tailwind CSS、Alpine.js、Vite，實測熱更新；偵測不到 D 槽檔案變動就開 Vite 輪詢"
+        },
+        {
+          "id": "MS1-T5",
+          "text": "建立 README、AI_WORKFLOW.md、AI_LOG.md 骨架；列出建 GitHub repo 與 push 的指令，由使用者自己執行"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS1-A1",
+          "text": "容器內 PHP 版本是 8.4",
+          "verify": "docker compose exec laravel.test php -v"
+        },
+        {
+          "id": "MS1-A2",
+          "text": "Laravel 版本是 13",
+          "verify": "docker compose exec laravel.test php artisan --version"
+        },
+        {
+          "id": "MS1-A3",
+          "text": "測試在 MySQL 上通過",
+          "verify": "docker compose exec laravel.test php artisan test"
+        }
+      ]
+    },
+    {
+      "id": "MS2",
+      "title": "登入與三角色權限",
+      "goal": "老闆、客服、倉管三組帳號能登入，後台動作依角色由 Policy 擋下，有權限測試證明。",
+      "depends_on": [
+        "MS1"
+      ],
+      "features": [
+        "F1",
+        "F11"
+      ],
+      "files_in_scope": [
+        "app/Models/User.php",
+        "app/Models/Role.php",
+        "app/Models/Permission.php",
+        "app/Policies/",
+        "app/Providers/AppServiceProvider.php",
+        "app/Http/Controllers/Auth/",
+        "app/Http/Middleware/",
+        "bootstrap/app.php",
+        "routes/web.php",
+        "database/migrations/",
+        "database/seeders/",
+        "database/factories/",
+        "resources/views/auth/",
+        "resources/views/layouts/",
+        "tests/Feature/Permission/"
+      ],
+      "tasks": [
+        {
+          "id": "MS2-T1",
+          "text": "建立 roles、permissions、permission_role 資料表，users 加 role_id，寫三種角色與權限的預設資料"
+        },
+        {
+          "id": "MS2-T2",
+          "text": "登入、登出頁（Blade），不用套件"
+        },
+        {
+          "id": "MS2-T3",
+          "text": "用 Gate 與 Policy 實作權限檢查，後台路由套 middleware"
+        },
+        {
+          "id": "MS2-T4",
+          "text": "後台版面與選單依角色顯示"
+        },
+        {
+          "id": "MS2-T5",
+          "text": "權限測試：客服帳號直接打倉管才能用的網址會被擋下（故事 3）"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS2-A1",
+          "text": "權限測試通過",
+          "verify": "docker compose exec laravel.test php artisan test --filter=Permission"
+        },
+        {
+          "id": "MS2-A2",
+          "text": "三組帳號各自登入，看到的選單不同",
+          "verify": "手動：用三組預設帳號依序登入後台比對選單"
+        }
+      ]
+    },
+    {
+      "id": "MS3",
+      "title": "訂單與共用庫存",
+      "goal": "三通路共用一份庫存，統一訂單列表可篩選，同時搶最後一件不會賣超。",
+      "depends_on": [
+        "MS2"
+      ],
+      "features": [
+        "F4",
+        "F5",
+        "F11"
+      ],
+      "files_in_scope": [
+        "app/Models/Product.php",
+        "app/Models/Order.php",
+        "app/Models/OrderItem.php",
+        "app/Models/StockMovement.php",
+        "app/Services/Inventory/",
+        "app/Http/Controllers/Admin/",
+        "app/Policies/",
+        "routes/web.php",
+        "database/migrations/",
+        "database/factories/",
+        "database/seeders/",
+        "resources/views/admin/",
+        "tests/Feature/Inventory/",
+        "tests/Feature/Orders/"
+      ],
+      "tasks": [
+        {
+          "id": "MS3-T1",
+          "text": "建立 products、orders、order_items、stock_movements 資料表、factory 與假資料"
+        },
+        {
+          "id": "MS3-T2",
+          "text": "InventoryService：交易中依商品 id 排序後 lockForUpdate 扣庫存，不足就整筆不扣並丟例外，寫庫存異動紀錄"
+        },
+        {
+          "id": "MS3-T3",
+          "text": "統一訂單列表，可依通路、訂單狀態篩選"
+        },
+        {
+          "id": "MS3-T4",
+          "text": "超賣測試：庫存剩 1 件、兩筆訂單同時扣，只有一筆成功（故事 1）"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS3-A1",
+          "text": "超賣測試通過",
+          "verify": "docker compose exec laravel.test php artisan test --filter=Oversell"
+        },
+        {
+          "id": "MS3-A2",
+          "text": "訂單列表可以依通路篩選",
+          "verify": "手動：以老闆帳號登入，在訂單列表切換通路篩選"
+        }
+      ]
+    },
+    {
+      "id": "MS4",
+      "title": "官網下單與綠界金流",
+      "goal": "官網可以下單並用綠界測試環境付款，付款通知重複送來也不會重複入帳。",
+      "depends_on": [
+        "MS3"
+      ],
+      "features": [
+        "F2",
+        "F6",
+        "F11"
+      ],
+      "files_in_scope": [
+        "app/Http/Controllers/Storefront/",
+        "app/Http/Controllers/Admin/",
+        "app/Services/Payment/",
+        "app/Models/PaymentTransaction.php",
+        "config/services.php",
+        ".env.example",
+        "bootstrap/app.php",
+        "routes/web.php",
+        "database/migrations/",
+        "resources/views/storefront/",
+        "resources/views/admin/",
+        "tests/Feature/Payment/"
+      ],
+      "tasks": [
+        {
+          "id": "MS4-T1",
+          "text": "官網下單頁（Blade＋Alpine.js），建單並扣庫存"
+        },
+        {
+          "id": "MS4-T2",
+          "text": "綠界測試環境送單與 CheckMacValue，使用公開測試帳號，金鑰只放 .env"
+        },
+        {
+          "id": "MS4-T3",
+          "text": "付款通知端點：驗證檢查碼、綠界交易編號唯一、重複通知回 1|OK 但不重複入帳；端點排除 CSRF"
+        },
+        {
+          "id": "MS4-T4",
+          "text": "後台金流紀錄頁"
+        },
+        {
+          "id": "MS4-T5",
+          "text": "冪等測試：同一筆帶正確檢查碼的模擬通知送兩次，只入帳一次（故事 2）"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS4-A1",
+          "text": "冪等測試通過",
+          "verify": "docker compose exec laravel.test php artisan test --filter=PaymentIdempotency"
+        },
+        {
+          "id": "MS4-A2",
+          "text": "用綠界測試卡付款能到付款完成頁",
+          "verify": "手動：本機下單後用綠界公開測試卡付款；伺服器端付款通知要等 MS9 上線後才會真的送到"
+        }
+      ]
+    },
+    {
+      "id": "MS5",
+      "title": "蝦皮、momo 模擬訂單匯入",
+      "goal": "兩個通路的模擬訂單能匯入統一列表，重複匯入同一份檔案不會產生重複訂單。",
+      "depends_on": [
+        "MS4"
+      ],
+      "features": [
+        "F3"
+      ],
+      "files_in_scope": [
+        "app/Services/Channels/",
+        "app/Models/ImportBatch.php",
+        "app/Http/Controllers/Admin/",
+        "routes/web.php",
+        "database/migrations/",
+        "database/mock-data/",
+        "resources/views/admin/",
+        "tests/Feature/Import/",
+        "README.md"
+      ],
+      "tasks": [
+        {
+          "id": "MS5-T1",
+          "text": "準備蝦皮、momo 模擬訂單檔，檔名與內容標明「模擬」，全部假資料"
+        },
+        {
+          "id": "MS5-T2",
+          "text": "ChannelImporter 介面與兩個實作，轉成統一的 Order 並扣共用庫存"
+        },
+        {
+          "id": "MS5-T3",
+          "text": "匯入頁與 import_batches 紀錄（成功、失敗筆數與錯誤明細）；通路＋通路訂單號唯一"
+        },
+        {
+          "id": "MS5-T4",
+          "text": "匯入測試：同一份檔案匯入兩次不產生重複訂單；README 標明蝦皮、momo 為模擬"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS5-A1",
+          "text": "匯入測試通過",
+          "verify": "docker compose exec laravel.test php artisan test --filter=Import"
+        }
+      ]
+    },
+    {
+      "id": "MS6",
+      "title": "綠界物流",
+      "goal": "訂單能選超商門市並建立物流單，狀態可用測試用按鈕推進。",
+      "depends_on": [
+        "MS5"
+      ],
+      "features": [
+        "F7"
+      ],
+      "files_in_scope": [
+        "app/Services/Logistics/",
+        "app/Models/Shipment.php",
+        "app/Http/Controllers/Admin/",
+        "app/Http/Controllers/Storefront/",
+        "config/services.php",
+        ".env.example",
+        "bootstrap/app.php",
+        "routes/web.php",
+        "database/migrations/",
+        "resources/views/admin/",
+        "resources/views/storefront/",
+        "tests/Feature/Shipment/",
+        "docs/"
+      ],
+      "tasks": [
+        {
+          "id": "MS6-T1",
+          "text": "先查綠界物流文件，確認選店結果與物流單建立在本機能不能收到回應，結論記進 docs/"
+        },
+        {
+          "id": "MS6-T2",
+          "text": "超商地圖選店，存門市代號與名稱"
+        },
+        {
+          "id": "MS6-T3",
+          "text": "用綠界測試環境建立物流單"
+        },
+        {
+          "id": "MS6-T4",
+          "text": "物流狀態用標明「測試用」的按鈕推進，寫物流狀態測試"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS6-A1",
+          "text": "物流測試通過",
+          "verify": "docker compose exec laravel.test php artisan test --filter=Shipment"
+        },
+        {
+          "id": "MS6-A2",
+          "text": "能在地圖選一間門市並存回訂單",
+          "verify": "手動：本機下單選超商取貨，於綠界測試地圖選門市後確認訂單頁顯示門市"
+        }
+      ]
+    },
+    {
+      "id": "MS7",
+      "title": "LINE 與 Email 通知",
+      "goal": "付款完成、出貨時同步送出 LINE 與 Email，每次都有通知紀錄，低庫存會提醒。",
+      "depends_on": [
+        "MS6"
+      ],
+      "features": [
+        "F8",
+        "F14"
+      ],
+      "files_in_scope": [
+        "app/Services/Notifications/",
+        "app/Models/NotificationLog.php",
+        "app/Mail/",
+        "app/Http/Controllers/Admin/",
+        "app/Services/Inventory/",
+        "config/services.php",
+        ".env.example",
+        "routes/web.php",
+        "database/migrations/",
+        "resources/views/admin/",
+        "resources/views/mail/",
+        "tests/Feature/Notification/"
+      ],
+      "tasks": [
+        {
+          "id": "MS7-T1",
+          "text": "Notifier 與 notification_logs，同步送出、成功失敗都記錄"
+        },
+        {
+          "id": "MS7-T2",
+          "text": "Email 通知，本機用 Mailpit 收信"
+        },
+        {
+          "id": "MS7-T3",
+          "text": "LINE Messaging API 推播；官方帳號由使用者自己申請並加好友，Channel token 只放 .env"
+        },
+        {
+          "id": "MS7-T4",
+          "text": "付款完成、出貨兩個事件觸發通知；後台通知紀錄頁"
+        },
+        {
+          "id": "MS7-T5",
+          "text": "低庫存提醒：低於門檻時後台提示並發通知"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS7-A1",
+          "text": "通知測試通過（外部 HTTP 用 fake）",
+          "verify": "docker compose exec laravel.test php artisan test --filter=Notification"
+        },
+        {
+          "id": "MS7-A2",
+          "text": "Mailpit 與使用者的 LINE 都收到通知",
+          "verify": "手動：本機完成一筆付款，到 Mailpit 與自己的 LINE 確認，通知紀錄頁有兩筆"
+        }
+      ]
+    },
+    {
+      "id": "MS8",
+      "title": "報表與 ERP 匯出",
+      "goal": "後台能看依通路與期間的報表，並匯出自訂欄位的 ERP CSV。",
+      "depends_on": [
+        "MS7"
+      ],
+      "features": [
+        "F9",
+        "F10"
+      ],
+      "files_in_scope": [
+        "app/Services/Reports/",
+        "app/Services/Export/",
+        "app/Http/Controllers/Admin/",
+        "routes/web.php",
+        "resources/views/admin/",
+        "tests/Feature/Export/",
+        "tests/Feature/Reports/",
+        "docs/erp-export.md"
+      ],
+      "tasks": [
+        {
+          "id": "MS8-T1",
+          "text": "報表頁：依通路、期間的訂單數與銷售額"
+        },
+        {
+          "id": "MS8-T2",
+          "text": "ERP 匯出 CSV，欄位為自訂格式，定義寫在 docs/erp-export.md"
+        },
+        {
+          "id": "MS8-T3",
+          "text": "匯出與報表測試"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS8-A1",
+          "text": "匯出測試通過",
+          "verify": "docker compose exec laravel.test php artisan test --filter=Export"
+        },
+        {
+          "id": "MS8-A2",
+          "text": "報表數字與訂單列表一致",
+          "verify": "手動：以老闆帳號選一段期間，比對報表與訂單列表筆數"
+        }
+      ]
+    },
+    {
+      "id": "MS9",
+      "title": "demo 上線",
+      "goal": "orders.brian4ai.com 可以打開，三組 demo 帳號可登入，資料每天自動重設。",
+      "depends_on": [
+        "MS8"
+      ],
+      "features": [
+        "F12"
+      ],
+      "files_in_scope": [
+        "app/Console/Commands/",
+        "routes/console.php",
+        "database/seeders/",
+        "scripts/",
+        "docs/DEPLOY.md",
+        ".env.example"
+      ],
+      "tasks": [
+        {
+          "id": "MS9-T1",
+          "text": "每天重設資料的 artisan 指令與三組 demo 帳號的 seeder"
+        },
+        {
+          "id": "MS9-T2",
+          "text": "本機打包腳本：composer install --no-dev、npm run build，產生含 vendor/ 與 public/build/、不含 .env、node_modules/、.git/、tests/ 的 zip"
+        },
+        {
+          "id": "MS9-T3",
+          "text": "docs/DEPLOY.md：子網域（先在 cPanel 建子網域讓 AutoSSL 簽好，再到 Cloudflare 加記錄）、建資料庫、上傳解壓、.env、Cron 跑 migrate 與每天重設；不寫主機帳號、IP 等私密資料"
+        },
+        {
+          "id": "MS9-T4",
+          "text": "使用者同意後，由使用者依 DEPLOY.md 上傳與設定，AI 只列步驟"
+        },
+        {
+          "id": "MS9-T5",
+          "text": "上線驗收，包含真實的綠界付款通知"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS9-A1",
+          "text": "demo 上線可用",
+          "verify": "手動：開 https://orders.brian4ai.com，三組帳號登入、測試卡付款、選門市、通知紀錄頁有資料"
+        }
+      ]
+    },
+    {
+      "id": "MS10",
+      "title": "文件收尾",
+      "goal": "README 三個故事連到對應測試，AI 紀錄整理完成，可以拿去面試。",
+      "depends_on": [
+        "MS9"
+      ],
+      "features": [
+        "F13",
+        "F11"
+      ],
+      "files_in_scope": [
+        "README.md",
+        "AI_WORKFLOW.md",
+        "AI_LOG.md",
+        "docs/"
+      ],
+      "tasks": [
+        {
+          "id": "MS10-T1",
+          "text": "README 寫三個故事（不會賣超、付款通知不重複入帳、權限照角色走），各連到測試檔"
+        },
+        {
+          "id": "MS10-T2",
+          "text": "README 寫 demo 網址、三組 demo 帳號、本機啟動方式、標明蝦皮與 momo 為模擬"
+        },
+        {
+          "id": "MS10-T3",
+          "text": "整理 AI_WORKFLOW.md 與 AI_LOG.md"
+        },
+        {
+          "id": "MS10-T4",
+          "text": "寫 2～3 分鐘錄影腳本，全部測試跑一次"
+        }
+      ],
+      "acceptance": [
+        {
+          "id": "MS10-A1",
+          "text": "全部測試通過",
+          "verify": "docker compose exec laravel.test php artisan test"
+        },
+        {
+          "id": "MS10-A2",
+          "text": "錄影完成",
+          "verify": "手動：依錄影腳本錄 2～3 分鐘影片"
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "type": "資料",
+      "text": "全部用假資料，不放任何前公司的真實資料或程式碼",
+      "reason": "repo 會公開，且牽涉前雇主保密",
+      "source": "user"
+    },
+    {
+      "type": "對外動作",
+      "text": "建 GitHub repo、push、申請 LINE 官方帳號、改 DNS、部署，都要使用者明確同意，一次只算一次；AI 只列指令，不自己執行",
+      "reason": "這些動作做了很難收回",
+      "source": "user"
+    },
+    {
+      "type": "隱私",
+      "text": "主機帳號、IP、伺服器名稱、訂單編號、各種金鑰不得寫進 repo 或文件；.env 不進版本控制，只提供 .env.example",
+      "reason": "repo 會公開",
+      "source": "user"
+    },
+    {
+      "type": "業務",
+      "text": "蝦皮、momo 為模擬資料，README 要標明；物流狀態按鈕要標明「測試用」",
+      "reason": "不讓人誤以為串接了真的平台",
+      "source": "user"
+    },
+    {
+      "type": "金流",
+      "text": "只用綠界測試環境與公開測試帳號，不接正式環境",
+      "reason": "demo 不收真的錢",
+      "source": "user"
+    },
+    {
+      "type": "技術",
+      "text": "LINE 通知用 Messaging API，不用 LINE Notify",
+      "reason": "LINE Notify 已在 2025/03 停止服務",
+      "source": "user"
+    },
+    {
+      "type": "技術",
+      "text": "PHP 8.4、MySQL 8.0，composer.json 設 config.platform.php 為 8.4",
+      "reason": "和 demo 主機版本一致，避免上傳後才壞",
+      "source": "ai"
+    },
+    {
+      "type": "技術",
+      "text": "佇列一律用 sync（QUEUE_CONNECTION=sync），cache 與 session 用 file 或 database driver；artisan 指令在主機上透過 Cron 執行",
+      "reason": "demo 主機沒有 SSH，也不能跑常駐程式",
+      "source": "ai"
+    },
+    {
+      "type": "技術",
+      "text": "測試與開發用同一種資料庫（MySQL），不換成記憶體資料庫",
+      "reason": "超賣測試要靠資料庫列鎖，換資料庫就測不出來",
+      "source": "ai"
+    },
+    {
+      "type": "技術",
+      "text": "規則檔、計畫與驗收一律寫 docker compose exec laravel.test 版本的指令，不用 sail 腳本",
+      "reason": "Windows 不在 WSL 裡不能用 sail 腳本",
+      "source": "ai"
+    },
+    {
+      "type": "資安",
+      "text": "權限一律在後端用 Policy 檢查，不能只靠隱藏按鈕",
+      "reason": "這是 README 故事 3 的核心",
+      "source": "ai"
+    },
+    {
+      "type": "範圍",
+      "text": "每個里程碑只動 files_in_scope 內的檔案；要新增套件或換掉既有做法，先說明理由並等使用者同意",
+      "reason": "使用者的工作習慣：做被要求的事，不多做",
+      "source": "user"
+    },
+    {
+      "type": "費用",
+      "text": "不替使用者估主機或付費方案的價格，以官方頁面為準",
+      "reason": "交接規定",
+      "source": "user"
+    }
+  ],
+  "non_goals": [
+    "不做會員、購物車、優惠券這類完整購物前台",
+    "不串接真的蝦皮、momo API",
+    "不接綠界正式環境",
+    "不做電子發票",
+    "不做訂單 AI 助理（中期作品）",
+    "不做多店家、n8n 串接（已延後）"
+  ],
+  "targets": [
+    "claude"
+  ],
+  "claims": [],
+  "open_questions": [
+    "綠界物流選店結果在本機收不收得到（MS6 查文件確認）",
+    "D 槽的 Vite 熱更新是否要開輪詢（MS1 實測）",
+    "超賣測試如何模擬同時扣庫存（MS3 決定寫法）",
+    "主機上 PHP 8.4 的 CLI 路徑尚未實測（MS9）",
+    "demo 寄信用 SMTP 還是主機的 sendmail（MS9 決定）"
+  ]
+}
