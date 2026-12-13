@@ -6,7 +6,8 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
+
+require_once __DIR__.'/helpers.php';
 
 uses(RefreshDatabase::class);
 
@@ -14,24 +15,6 @@ beforeEach(function () {
     $this->withoutVite();
     $this->seed(RolePermissionSeeder::class);
 });
-
-/** @return array<string, string> 後台路由名稱 => can 的權限代號（沒掛就是 null） */
-function adminRouteAbilities(): array
-{
-    $abilities = [];
-
-    foreach (Route::getRoutes() as $route) {
-        $name = $route->getName();
-        if ($name === null || ! str_starts_with($name, 'admin.') || $name === 'admin.dashboard') {
-            continue;
-        }
-
-        $can = collect($route->gatherMiddleware())->first(fn ($m) => is_string($m) && str_starts_with($m, 'can:'));
-        $abilities[$name] = $can === null ? null : explode(',', substr($can, 4))[0];
-    }
-
-    return $abilities;
-}
 
 test('除了首頁，每條後台路由都掛了 can 權限檢查，而且是存在的權限代號', function () {
     $abilities = adminRouteAbilities();
