@@ -105,11 +105,11 @@
     },
     {
       "id": "MS5",
-      "status": "todo",
+      "status": "doing",
       "tasks": [
         {
           "id": "MS5-T1",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "MS5-T2",
