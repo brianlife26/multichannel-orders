@@ -42,5 +42,21 @@
             <div><dt class="text-slate-500">手機</dt><dd>{{ $order->recipient_phone }}</dd></div>
             <div><dt class="text-slate-500">付款狀態</dt><dd>{{ \App\Models\Order::PAYMENT_STATUSES[$order->payment_status] ?? $order->payment_status }}</dd></div>
         </dl>
+
+        @if (session('payment_error'))
+            <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800" role="alert">
+                {{ session('payment_error') }}
+            </div>
+        @endif
+
+        @if ($order->payment_status !== 'paid')
+            <form method="POST" action="{{ URL::signedRoute('storefront.orders.pay', ['order' => $order->order_no]) }}" class="space-y-2">
+                @csrf
+                <button type="submit" class="rounded-md bg-slate-800 px-4 py-2 text-white hover:bg-slate-700">
+                    前往綠界付款（測試環境）
+                </button>
+                <p class="text-xs text-slate-500">付款頁是綠界的測試環境，請用綠界公開的測試信用卡，不會真的扣款。</p>
+            </form>
+        @endif
     </div>
 @endsection

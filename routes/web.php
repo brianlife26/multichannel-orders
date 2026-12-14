@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Storefront\CheckoutController;
+use App\Http\Controllers\Storefront\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -13,6 +14,8 @@ Route::get('/', function () {
 Route::get('/shop', [CheckoutController::class, 'create'])->name('storefront.checkout');
 Route::post('/shop/orders', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('storefront.orders.store');
 Route::get('/shop/orders/{order:order_no}', [CheckoutController::class, 'show'])->middleware('signed')->name('storefront.orders.show');
+// 付款按鈕也走簽章網址：每按一次會開一筆金流紀錄，不讓人對別人的訂單亂按。
+Route::post('/shop/orders/{order:order_no}/payments', [PaymentController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('storefront.orders.pay');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
