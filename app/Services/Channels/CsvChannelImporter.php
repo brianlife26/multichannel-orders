@@ -2,6 +2,7 @@
 
 namespace App\Services\Channels;
 
+use App\Models\ImportBatch;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -32,8 +33,9 @@ abstract class CsvChannelImporter implements ChannelImporter
 
     public function __construct(private readonly InventoryService $inventory) {}
 
-    public function import(string $path): ImportResult
+    public function import(string $path, ?string $filename = null): ImportBatch
     {
+        $filename ??= basename($path);
         $header = null;
         $missing = [];
         $orders = [];   // 通路訂單號 => 依檔案順序的 [列號, 統一欄位]
@@ -66,11 +68,11 @@ abstract class CsvChannelImporter implements ChannelImporter
         fclose($handle);
 
         if ($header === null) {
-            return new ImportResult(0, 0, 0, ['檔案是空的']);
+            return $this->record($filename, 0, 0, ['檔案是空的']);
         }
 
         if ($missing !== []) {
-            return new ImportResult(0, 0, 0, ['缺少欄位：'.implode('、', $missing).'，請確認選擇的通路與檔案相符']);
+            return $this->record($filename, 0, 0, ['缺少欄位：'.implode('、', $missing).'，請確認選擇的通路與檔案相符']);
         }
 
         $succeeded = 0;
@@ -88,7 +90,24 @@ abstract class CsvChannelImporter implements ChannelImporter
             }
         }
 
-        return new ImportResult(count($orders), $succeeded, count($errors), $errors);
+        return $this->record($filename, count($orders), $succeeded, $errors);
+    }
+
+    /**
+     * 每次匯入都留一筆紀錄，整份檔案被拒（空檔、欄位不符）也一樣。
+     *
+     * @param  list<string>  $errors
+     */
+    private function record(string $filename, int $total, int $succeeded, array $errors): ImportBatch
+    {
+        return ImportBatch::create([
+            'channel' => $this->channel(),
+            'filename' => $filename,
+            'total' => $total,
+            'succeeded' => $succeeded,
+            'failed' => $total - $succeeded,
+            'errors' => $errors,
+        ]);
     }
 
     /**

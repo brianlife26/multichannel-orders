@@ -5,14 +5,21 @@
 use Illuminate\Support\Facades\Route;
 
 if (! function_exists('adminRouteAbilities')) {
-    /** @return array<string, string|null> 後台路由名稱 => can 的權限代號（沒掛就是 null），不含首頁 */
-    function adminRouteAbilities(): array
+    /**
+     * @param  bool  $getOnly  只要 GET 路由：實際打網址、比對選單連結時用；檢查有沒有掛 can 時要包含 POST 等所有路由
+     * @return array<string, string|null> 後台路由名稱 => can 的權限代號（沒掛就是 null），不含首頁
+     */
+    function adminRouteAbilities(bool $getOnly = false): array
     {
         $abilities = [];
 
         foreach (Route::getRoutes() as $route) {
             $name = $route->getName();
             if ($name === null || ! str_starts_with($name, 'admin.') || $name === 'admin.dashboard') {
+                continue;
+            }
+
+            if ($getOnly && ! in_array('GET', $route->methods(), true)) {
                 continue;
             }
 

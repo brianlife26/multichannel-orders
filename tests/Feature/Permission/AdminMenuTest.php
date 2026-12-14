@@ -37,7 +37,7 @@ test('選單連結剛好等於該角色打得開的後台路由，不多也不�
 
     $menuLinks = adminMenuLinks($this->actingAs($user)->get(route('admin.dashboard'))->getContent());
 
-    $allowedRoutes = collect(adminRouteAbilities())
+    $allowedRoutes = collect(adminRouteAbilities(getOnly: true))
         ->filter(fn ($ability) => $user->hasPermission($ability))
         ->keys()
         ->map(fn ($name) => route($name))
