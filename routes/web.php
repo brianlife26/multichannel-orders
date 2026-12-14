@@ -16,6 +16,8 @@ Route::post('/shop/orders', [CheckoutController::class, 'store'])->middleware('t
 Route::get('/shop/orders/{order:order_no}', [CheckoutController::class, 'show'])->middleware('signed')->name('storefront.orders.show');
 // 付款按鈕也走簽章網址：每按一次會開一筆金流紀錄，不讓人對別人的訂單亂按。
 Route::post('/shop/orders/{order:order_no}/payments', [PaymentController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('storefront.orders.pay');
+// 綠界伺服器端付款通知：由綠界主機送來，沒有 CSRF token，在 bootstrap/app.php 排除；靠檢查碼驗證來源。
+Route::post(PaymentController::NOTIFY_PATH, [PaymentController::class, 'notify'])->name('payments.ecpay.notify');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

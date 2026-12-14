@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['order_id', 'merchant_trade_no', 'amount', 'status', 'raw_payload', 'received_at'])]
+#[Fillable(['order_id', 'merchant_trade_no', 'trade_no', 'amount', 'status', 'raw_payload', 'received_at'])]
 class PaymentTransaction extends Model
 {
     /** @var array<string, string> 金流紀錄狀態 */
