@@ -2,11 +2,17 @@
 
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Storefront\CheckoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+// 官網下單：不需要登入。訂單頁只接受簽章網址，改網址看不到別人的訂單。
+Route::get('/shop', [CheckoutController::class, 'create'])->name('storefront.checkout');
+Route::post('/shop/orders', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('storefront.orders.store');
+Route::get('/shop/orders/{order:order_no}', [CheckoutController::class, 'show'])->middleware('signed')->name('storefront.orders.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

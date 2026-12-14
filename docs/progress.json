@@ -79,11 +79,11 @@
     },
     {
       "id": "MS4",
-      "status": "todo",
+      "status": "doing",
       "tasks": [
         {
           "id": "MS4-T1",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "MS4-T2",
