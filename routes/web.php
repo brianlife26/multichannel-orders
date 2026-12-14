@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\PaymentController;
@@ -33,13 +34,13 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', fn () => view('layouts.admin'))->name('dashboard');
 
     Route::get('/orders', [OrderController::class, 'index'])->middleware('can:orders.view')->name('orders');
+    Route::get('/payments', [AdminPaymentController::class, 'index'])->middleware('can:payments.view')->name('payments');
 
     // 各功能區的占位頁。之後的里程碑做出功能時，把 closure 換成 Admin 底下的 Controller，can 保留。
     $sections = [
         'imports' => ['訂單匯入', 'orders.import'],
         'inventory' => ['庫存', 'inventory.view'],
         'shipments' => ['物流', 'shipments.manage'],
-        'payments' => ['金流紀錄', 'payments.view'],
         'notifications' => ['通知紀錄', 'notifications.view'],
         'reports' => ['報表', 'reports.view'],
         'exports' => ['ERP 匯出', 'exports.run'],
