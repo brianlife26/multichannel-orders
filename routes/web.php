@@ -56,6 +56,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     // 物流：建立綠界物流單會呼叫綠界測試環境，限每分鐘 10 次。
     Route::get('/shipments', [AdminShipmentController::class, 'index'])->middleware('can:shipments.manage')->name('shipments');
     Route::post('/shipments/{shipment}/ecpay-order', [AdminShipmentController::class, 'store'])->middleware(['can:shipments.manage', 'throttle:10,1'])->name('shipments.ecpay-order');
+    Route::post('/shipments/{shipment}/advance-status', [AdminShipmentController::class, 'advanceStatus'])->middleware(['can:shipments.manage', 'throttle:30,1'])->name('shipments.advance-status');
 
     // 各功能區的占位頁。之後的里程碑做出功能時，把 closure 換成 Admin 底下的 Controller，can 保留。
     $sections = [

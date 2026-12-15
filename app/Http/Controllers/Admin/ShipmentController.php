@@ -6,8 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Shipment;
 use App\Services\Logistics\EcpayShipmentService;
 use App\Services\Logistics\ShipmentCreationException;
+use App\Services\Logistics\ShipmentStatusException;
+use App\Services\Logistics\ShipmentStatusService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ShipmentController extends Controller
@@ -46,5 +50,24 @@ class ShipmentController extends Controller
 
         return redirect()->route('admin.shipments')
             ->with('shipment_status', $shipment->order->order_no.' 已建立綠界物流單，物流單號 '.$shipment->logistics_no.'。');
+    }
+
+    /**
+     * 「測試用」按鈕：把物流狀態推進到下一步。只改本機資料庫，不呼叫綠界。
+     */
+    public function advanceStatus(Request $request, Shipment $shipment, ShipmentStatusService $statuses): RedirectResponse
+    {
+        Gate::authorize('shipments.manage');
+
+        $from = $request->validate(['from' => ['required', 'string', Rule::in(array_keys(Shipment::STATUSES))]])['from'];
+
+        try {
+            $shipment = $statuses->advance($shipment, $from);
+        } catch (ShipmentStatusException $e) {
+            return redirect()->route('admin.shipments')->with('shipment_error', $shipment->order->order_no.'：'.$e->getMessage());
+        }
+
+        return redirect()->route('admin.shipments')
+            ->with('shipment_status', $shipment->order->order_no.' 物流狀態已改為「'.$shipment->statusLabel().'」（測試用，未通知綠界）。');
     }
 }
