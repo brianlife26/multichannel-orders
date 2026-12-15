@@ -127,11 +127,11 @@
     },
     {
       "id": "MS6",
-      "status": "todo",
+      "status": "doing",
       "tasks": [
         {
           "id": "MS6-T1",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "MS6-T2",
