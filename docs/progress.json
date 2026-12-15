@@ -149,11 +149,11 @@
     },
     {
       "id": "MS7",
-      "status": "todo",
+      "status": "doing",
       "tasks": [
         {
           "id": "MS7-T1",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "MS7-T2",
