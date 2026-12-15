@@ -14,6 +14,8 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Http::preventStrayRequests();
     Mail::fake();
+    // 本機 .env 填了 LINE 設定時，預設管道會推 LINE；這個檔只測 Email，先把 LINE 關掉。
+    config(['services.line.notify_to' => null, 'services.line.channel_access_token' => null]);
 
     $this->order = Order::factory()->create([
         'order_no' => 'MO2612150000000201', 'recipient_name' => '王小明 & <b>測試</b>',

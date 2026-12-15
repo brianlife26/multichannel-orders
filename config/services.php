@@ -47,6 +47,14 @@ return [
         'sender_name' => env('ECPAY_LOGISTICS_SENDER_NAME', '展示商店'),
     ],
 
+    // LINE Messaging API 推播（LINE Notify 已停止服務）。通知推給店家自己的 LINE，不推給客人。
+    // token 與收件人 user ID 只放 .env；沒設定時 LINE 管道記成失敗，不影響 Email。
+    'line' => [
+        'channel_access_token' => env('LINE_CHANNEL_ACCESS_TOKEN'),
+        'notify_to' => env('LINE_NOTIFY_TO'),
+        'push_url' => env('LINE_PUSH_URL', 'https://api.line.me/v2/bot/message/push'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

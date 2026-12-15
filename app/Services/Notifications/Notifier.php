@@ -29,7 +29,7 @@ class Notifier
      */
     public function __construct(?array $channels = null)
     {
-        $this->channels = $channels ?? [app(MailChannel::class)];
+        $this->channels = $channels ?? [app(MailChannel::class), app(LineChannel::class)];
     }
 
     /**
