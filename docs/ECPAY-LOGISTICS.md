@@ -58,7 +58,13 @@
 
 ## 五、留給 MS6-T2 實作時確認的風險
 
-以下是推論，還沒驗證，T2 實作時要實測：
+MS6-T2 的處理結果：
+
+- 回傳路由沒有改 `bootstrap/app.php` 的 CSRF 例外，而是在 `routes/web.php` 對這條路由拿掉 `StartSession`、`ShareErrorsFromSession`、`PreventRequestForgery`（這版 Laravel 的 web 群組用的 CSRF 中介層是 `PreventRequestForgery`，`ValidateCsrfToken` 是它的子類別，排除子類別無效）。不啟動 session 就不會發新的 session Cookie，消費者原本的 session 不會被蓋掉；測試會檢查回應沒有 session Cookie。
+- 對回訂單用每次開地圖時發的 20 碼隨機特店交易編號，暫存在 cache 30 分鐘，用過即丟。
+- 用瀏覽器走過完整流程：下單、按選門市、綠界測試地圖按「全家超商-本島確定門市」、回到訂單頁，顯示「全家 板橋板農店（門市代號 002816）」，資料庫存的中文正確。T1 用 curl 看到的亂碼沒有再追，瀏覽器走的流程是正常的。
+
+以下是 T1 當時的推論：
 
 - 選店結果是跨站 POST 進來的，沒有 CSRF token，回傳路由要加進 `bootstrap/app.php` 的 CSRF 例外。
 - Session Cookie 是 `SameSite=Lax`，跨站 POST 不會帶 Cookie。所以回傳路由不能靠 session 找訂單，要用 `MerchantTradeNo` 對回訂單。另外要確認這個請求不會讓 Laravel 發一個新的 session Cookie，把消費者原本的登入或購物車蓋掉。

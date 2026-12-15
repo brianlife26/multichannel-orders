@@ -43,6 +43,35 @@
             <div><dt class="text-slate-500">付款狀態</dt><dd>{{ \App\Models\Order::PAYMENT_STATUSES[$order->payment_status] ?? $order->payment_status }}</dd></div>
         </dl>
 
+        <section class="space-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3" data-testid="cvs-store">
+            <h2 class="font-semibold">超商取貨門市</h2>
+            @if ($shipment)
+                <p class="text-sm">
+                    {{ $shipment->logisticsTypeLabel() }}
+                    <span data-testid="cvs-store-name">{{ $shipment->store_name }}</span>
+                    （門市代號 <span class="font-mono" data-testid="cvs-store-id">{{ $shipment->store_id }}</span>）
+                </p>
+            @else
+                <p class="text-sm text-slate-500">還沒選擇取貨門市。</p>
+            @endif
+
+            @if (session('shipment_error'))
+                <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                    {{ session('shipment_error') }}
+                </div>
+            @endif
+
+            @if (! $shipment?->logistics_no)
+                <form method="POST" action="{{ URL::signedRoute('storefront.orders.cvs-store', ['order' => $order->order_no]) }}" class="space-y-1">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100">
+                        {{ $shipment ? '重新選擇門市' : '選擇全家取貨門市' }}（綠界測試地圖）
+                    </button>
+                    <p class="text-xs text-slate-500">門市地圖是綠界的測試環境，只會出現固定的測試門市。</p>
+                </form>
+            @endif
+        </section>
+
         @if (session('payment_error'))
             <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800" role="alert">
                 {{ session('payment_error') }}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Shipment;
 use App\Services\Inventory\InsufficientStockException;
 use App\Services\Orders\WebsiteOrderService;
 use Illuminate\Http\RedirectResponse;
@@ -75,6 +76,7 @@ class CheckoutController extends Controller
 
         return view('storefront.order', [
             'order' => $order->load('items.product'),
+            'shipment' => Shipment::where('order_id', $order->id)->first(),
         ]);
     }
 }

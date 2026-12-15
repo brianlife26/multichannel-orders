@@ -6,7 +6,11 @@ use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Storefront\CheckoutController;
 use App\Http\Controllers\Storefront\PaymentController;
+use App\Http\Controllers\Storefront\ShipmentController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', function () {
     return view('welcome');
@@ -20,6 +24,15 @@ Route::get('/shop/orders/{order:order_no}', [CheckoutController::class, 'show'])
 Route::post('/shop/orders/{order:order_no}/payments', [PaymentController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('storefront.orders.pay');
 // 綠界伺服器端付款通知：由綠界主機送來，沒有 CSRF token，在 bootstrap/app.php 排除；靠檢查碼驗證來源。
 Route::post(PaymentController::NOTIFY_PATH, [PaymentController::class, 'notify'])->name('payments.ecpay.notify');
+// 超商取貨選店：按鈕走簽章網址，每按一次開一個選店編號。
+Route::post('/shop/orders/{order:order_no}/cvs-store', [ShipmentController::class, 'selectStore'])->middleware(['signed', 'throttle:10,1'])->name('storefront.orders.cvs-store');
+// 綠界選店結果：消費者瀏覽器從綠界頁面跨站 POST 回來。SameSite=Lax 的 session Cookie 不會跟著送，
+// 若照常啟動 session，回應會發一個新的 session Cookie，把消費者原本的登入與 session 蓋掉；
+// 所以這條不啟動 session，也就沒有 CSRF token 可驗。來源改由選店編號（用過即丟）確認，見 EcpayCvsMapService。
+Route::post(ShipmentController::MAP_RESULT_PATH, [ShipmentController::class, 'mapResult'])
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->middleware('throttle:30,1')
+    ->name('logistics.ecpay.map-result');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

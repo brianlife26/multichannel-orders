@@ -36,6 +36,12 @@ return [
         'checkout_url' => env('ECPAY_CHECKOUT_URL', 'https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5'),
     ],
 
+    // 綠界國內物流（B2C 超商取貨）。特店編號和金流不同，不能共用；只接測試環境。
+    'ecpay_logistics' => [
+        'merchant_id' => env('ECPAY_LOGISTICS_MERCHANT_ID'),
+        'map_url' => env('ECPAY_LOGISTICS_MAP_URL', 'https://logistics-stage.ecpay.com.tw/Express/map'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
