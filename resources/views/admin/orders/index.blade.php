@@ -26,13 +26,28 @@
             </select>
         </label>
 
+        <label class="flex flex-col gap-1">
+            <span class="text-slate-600">下單起日</span>
+            <input type="date" name="from" value="{{ $period?->fromDate() }}" class="rounded border border-slate-300 bg-white px-2 py-1">
+        </label>
+
+        <label class="flex flex-col gap-1">
+            <span class="text-slate-600">下單迄日</span>
+            <input type="date" name="to" value="{{ $period?->toDate() }}" class="rounded border border-slate-300 bg-white px-2 py-1">
+        </label>
+
         <button type="submit" class="rounded bg-sky-600 px-3 py-1.5 text-white hover:bg-sky-500">篩選</button>
-        @if ($channel || $status)
+        @if ($channel || $status || $period)
             <a href="{{ route('admin.orders') }}" class="py-1.5 text-sky-700 hover:underline">清除篩選</a>
         @endif
     </form>
 
-    <p class="mt-4 text-sm text-slate-600">共 {{ $orders->total() }} 筆</p>
+    <p class="mt-4 text-sm text-slate-600" data-testid="order-count">共 {{ $orders->total() }} 筆</p>
+    @if ($period)
+        <p class="mt-1 text-xs text-slate-500" data-testid="order-period">
+            下單期間 {{ $period->fromDate() }} 至 {{ $period->toDate() }}，依台北時間切日；下方「建立時間」欄仍是 UTC。
+        </p>
+    @endif
 
     <div class="mt-2 overflow-x-auto rounded border border-slate-200 bg-white">
         <table class="min-w-full whitespace-nowrap text-sm" data-testid="order-table">

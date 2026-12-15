@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ShipmentController as AdminShipmentController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Storefront\CheckoutController;
@@ -61,10 +62,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/notifications', [NotificationController::class, 'index'])->middleware('can:notifications.view')->name('notifications');
 
+    Route::get('/reports', [ReportController::class, 'index'])->middleware('can:reports.view')->name('reports');
+
     // 各功能區的占位頁。之後的里程碑做出功能時，把 closure 換成 Admin 底下的 Controller，can 保留。
     $sections = [
         'inventory' => ['庫存', 'inventory.view'],
-        'reports' => ['報表', 'reports.view'],
         'exports' => ['ERP 匯出', 'exports.run'],
     ];
 
