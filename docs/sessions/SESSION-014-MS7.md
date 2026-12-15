@@ -26,6 +26,7 @@
 - 事件代號：payment_completed（付款完成）、shipped（已出貨），定義在 Notifier::EVENTS
 - 預設管道是 [MailChannel, LineChannel]，寫在 Notifier 建構子；沒有改 AppServiceProvider（不在範圍內）
 - AI 依 PLAN 的 MS7-A2 解讀：LINE 推給店家自己（services.line.notify_to 一個固定的 user ID），不推給客人；客人那邊只寄 Email。使用者還沒明確確認，T4 開工時順便問
+- 使用者決定（交接後補記）：LINE 訊息第 4 行的收件人姓名改成遮罩，保留姓氏和最後一個字、中間用「○」（王小明 → 王○明；兩個字的名字 → 王○）。在 MS7-T4 時一起改 LineChannel::message()，並補測試確認推播內容不含完整姓名。Email 是寄給客人本人，維持完整姓名
 - .env.example 寄信設定從 Laravel 預設（log、127.0.0.1、2525）改成 Sail 的 Mailpit（smtp、mailpit、1025）。本機 .env 原本就指向 Mailpit，不用改
 - LINE 的 .env 兩行（LINE_CHANNEL_ACCESS_TOKEN、LINE_NOTIFY_TO）由使用者自己加，說明檔在專案上一層的 dev-notes/line-messaging-env.md
 - 開發資料庫已跑 migrate，notification_logs 表已建立。T2 驗證時直接寄一封 Mailable 到 Mailpit（收件人 notify-check@example.com），沒有經過 Notifier，開發資料庫沒有通知紀錄
