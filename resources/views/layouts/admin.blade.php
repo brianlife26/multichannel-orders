@@ -57,6 +57,8 @@
         </nav>
 
         <main class="flex-1 p-6">
+            @include('admin.partials.low-stock-banner')
+
             @hasSection('content')
                 @yield('content')
             @elseif (isset($placeholder))

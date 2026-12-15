@@ -55,6 +55,7 @@
                 <tr>
                     <th class="px-3 py-2">時間</th>
                     <th class="px-3 py-2">訂單編號</th>
+                    <th class="px-3 py-2">商品</th>
                     <th class="px-3 py-2">事件</th>
                     <th class="px-3 py-2">管道</th>
                     <th class="px-3 py-2">收件人</th>
@@ -67,6 +68,7 @@
                     <tr data-log-id="{{ $log->id }}">
                         <td class="px-3 py-2 text-slate-600">{{ $log->created_at->format('Y-m-d H:i:s') }}</td>
                         <td class="px-3 py-2 font-mono">{{ $log->order?->order_no ?? '—' }}</td>
+                        <td class="px-3 py-2 font-mono">{{ $log->product?->sku ?? '—' }}</td>
                         <td class="px-3 py-2">{{ \App\Services\Notifications\Notifier::EVENTS[$log->event] ?? $log->event }}</td>
                         <td class="px-3 py-2">{{ \App\Http\Controllers\Admin\NotificationController::CHANNELS[$log->channel] ?? $log->channel }}</td>
                         <td class="px-3 py-2 font-mono text-slate-600">{{ $log->recipient ?? '—' }}</td>
@@ -75,7 +77,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-3 py-6 text-center text-slate-500">沒有符合條件的通知紀錄</td>
+                        <td colspan="8" class="px-3 py-6 text-center text-slate-500">沒有符合條件的通知紀錄</td>
                     </tr>
                 @endforelse
             </tbody>

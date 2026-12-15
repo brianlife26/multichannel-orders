@@ -3,6 +3,7 @@
 namespace App\Services\Notifications;
 
 use App\Models\Order;
+use App\Models\Product;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -12,7 +13,7 @@ use RuntimeException;
  * 收件人是 services.line.notify_to 設定的 user ID（店家加官方帳號好友後取得），不是客人。
  * 同步送出，逾時 10 秒；LINE 回非 2xx 就丟例外，由 Notifier 記成失敗。
  */
-class LineChannel implements NotificationChannel
+class LineChannel implements LowStockChannel, NotificationChannel
 {
     public function name(): string
     {
@@ -26,6 +27,31 @@ class LineChannel implements NotificationChannel
 
     public function send(Order $order, string $event, string $recipient): void
     {
+        $this->push($recipient, $this->message($order, $event));
+    }
+
+    public function lowStockRecipient(): ?string
+    {
+        return config('services.line.notify_to') ?: null;
+    }
+
+    public function sendLowStock(Product $product, ?Order $order, string $recipient): void
+    {
+        $lines = [
+            '【'.config('app.name').'】'.Notifier::EVENTS['low_stock'],
+            '商品：'.$product->sku.' '.$product->name,
+            '剩餘庫存：'.$product->stock.'（門檻 '.$product->low_stock_threshold.'）',
+        ];
+
+        if ($order !== null) {
+            $lines[] = '觸發訂單：'.$order->order_no.'（'.$order->channelLabel().'）';
+        }
+
+        $this->push($recipient, implode("\n", $lines));
+    }
+
+    private function push(string $recipient, string $text): void
+    {
         $token = config('services.line.channel_access_token');
 
         if (! $token) {
@@ -38,7 +64,7 @@ class LineChannel implements NotificationChannel
             ->post(config('services.line.push_url'), [
                 'to' => $recipient,
                 'messages' => [
-                    ['type' => 'text', 'text' => $this->message($order, $event)],
+                    ['type' => 'text', 'text' => $text],
                 ],
             ]);
 

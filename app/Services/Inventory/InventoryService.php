@@ -5,6 +5,8 @@ namespace App\Services\Inventory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Services\Notifications\Notifier;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -57,8 +59,14 @@ class InventoryService
                 throw new InsufficientStockException($shortages);
             }
 
+            $crossed = [];
+
             foreach ($requested as $productId => $quantity) {
-                $products[$productId]->decrement('stock', $quantity);
+                $product = $products[$productId];
+                $wasLow = $product->isLowStock();
+
+                // decrement 也會更新模型上的 stock，下面的 isLowStock() 讀到的是扣過的數字。
+                $product->decrement('stock', $quantity);
 
                 StockMovement::create([
                     'product_id' => $productId,
@@ -66,7 +74,38 @@ class InventoryService
                     'change' => -$quantity,
                     'reason' => StockMovement::REASON_ORDER,
                 ]);
+
+                // 只在這次跨過門檻時提醒；原本就已經偏低的商品繼續賣不再重送。
+                if (! $wasLow && $product->isLowStock()) {
+                    $crossed[] = $product;
+                }
+            }
+
+            if ($crossed !== []) {
+                // 交易提交後才送：外層還有交易時（例如官網下單、CSV 匯入），等最外層 commit 才送；
+                // 回滾就不送。
+                DB::afterCommit(function () use ($crossed, $order) {
+                    $notifier = app(Notifier::class);
+
+                    foreach ($crossed as $product) {
+                        $notifier->notifyLowStock($product, $order);
+                    }
+                });
             }
         });
+    }
+
+    /**
+     * 目前庫存在門檻以下（含等於門檻）的商品，給後台橫幅用。
+     *
+     * @return Collection<int, Product>
+     */
+    public function lowStockProducts(): Collection
+    {
+        return Product::query()
+            ->whereColumn('stock', '<=', 'low_stock_threshold')
+            ->orderBy('stock')
+            ->orderBy('sku')
+            ->get(['id', 'sku', 'name', 'stock', 'low_stock_threshold']);
     }
 }

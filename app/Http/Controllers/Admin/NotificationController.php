@@ -33,7 +33,7 @@ class NotificationController extends Controller
         $orderNo = is_string($orderNo) ? trim($orderNo) : '';
 
         $logs = NotificationLog::query()
-            ->with('order:id,order_no')
+            ->with(['order:id,order_no', 'product:id,sku'])
             ->when($event, fn ($query) => $query->where('event', $event))
             ->when($channel, fn ($query) => $query->where('channel', $channel))
             ->when($status, fn ($query) => $query->where('status', $status))

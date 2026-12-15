@@ -4,6 +4,7 @@ namespace App\Services\Notifications;
 
 use App\Models\NotificationLog;
 use App\Models\Order;
+use App\Models\Product;
 use InvalidArgumentException;
 use Throwable;
 
@@ -19,17 +20,26 @@ class Notifier
     public const EVENTS = [
         'payment_completed' => '付款完成',
         'shipped' => '已出貨',
+        'low_stock' => '低庫存',
     ];
+
+    /** @var list<string> 跟訂單有關、走 send() 的事件；low_stock 走 notifyLowStock() */
+    public const ORDER_EVENTS = ['payment_completed', 'shipped'];
 
     /** @var list<NotificationChannel> */
     private array $channels;
 
+    /** @var list<LowStockChannel> */
+    private array $lowStockChannels;
+
     /**
-     * @param  list<NotificationChannel>|null  $channels  要送的管道；null 表示用預設管道。
+     * @param  list<NotificationChannel>|null  $channels  訂單通知要送的管道；null 表示用預設管道。
+     * @param  list<LowStockChannel>|null  $lowStockChannels  低庫存提醒要送的管道；null 表示只送 LINE（給店家）。
      */
-    public function __construct(?array $channels = null)
+    public function __construct(?array $channels = null, ?array $lowStockChannels = null)
     {
         $this->channels = $channels ?? [app(MailChannel::class), app(LineChannel::class)];
+        $this->lowStockChannels = $lowStockChannels ?? [app(LineChannel::class)];
     }
 
     /**
@@ -37,47 +47,81 @@ class Notifier
      */
     public function send(Order $order, string $event): array
     {
-        if (! isset(self::EVENTS[$event])) {
+        if (! in_array($event, self::ORDER_EVENTS, true)) {
             throw new InvalidArgumentException("未知的通知事件：{$event}");
         }
 
         $logs = [];
 
         foreach ($this->channels as $channel) {
-            $logs[] = $this->sendVia($channel, $order, $event);
+            $logs[] = $this->attempt(
+                $channel->name(),
+                fn () => $channel->recipientFor($order),
+                fn (string $recipient) => $channel->send($order, $event, $recipient),
+                ['order_id' => $order->id, 'event' => $event],
+            );
         }
 
         return $logs;
     }
 
-    private function sendVia(NotificationChannel $channel, Order $order, string $event): NotificationLog
+    /**
+     * 低庫存提醒：一個商品一則，只送給店家。
+     *
+     * @param  Order|null  $order  讓庫存跌破門檻的那張訂單，記進 notification_logs.order_id
+     * @return list<NotificationLog> 每個管道一筆
+     */
+    public function notifyLowStock(Product $product, ?Order $order = null): array
+    {
+        $logs = [];
+
+        foreach ($this->lowStockChannels as $channel) {
+            $logs[] = $this->attempt(
+                $channel->name(),
+                fn () => $channel->lowStockRecipient(),
+                fn (string $recipient) => $channel->sendLowStock($product, $order, $recipient),
+                ['order_id' => $order?->id, 'product_id' => $product->id, 'event' => 'low_stock'],
+            );
+        }
+
+        return $logs;
+    }
+
+    /**
+     * @param  callable(): ?string  $recipientFor
+     * @param  callable(string): void  $send
+     * @param  array<string, mixed>  $attributes  order_id、product_id、event
+     */
+    private function attempt(string $channel, callable $recipientFor, callable $send, array $attributes): NotificationLog
     {
         $recipient = null;
 
         try {
-            $recipient = $channel->recipientFor($order);
+            $recipient = $recipientFor();
 
             if ($recipient === null || $recipient === '') {
-                return $this->log($channel, $order, $event, null, 'failed', '沒有收件人');
+                return $this->log($channel, $attributes, null, 'failed', '沒有收件人');
             }
 
-            $channel->send($order, $event, $recipient);
+            $send($recipient);
         } catch (Throwable $e) {
             report($e);
 
-            return $this->log($channel, $order, $event, $recipient, 'failed', $e->getMessage());
+            return $this->log($channel, $attributes, $recipient, 'failed', $e->getMessage());
         }
 
-        return $this->log($channel, $order, $event, $recipient, 'sent', null);
+        return $this->log($channel, $attributes, $recipient, 'sent', null);
     }
 
-    private function log(NotificationChannel $channel, Order $order, string $event, ?string $recipient, string $status, ?string $error): NotificationLog
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function log(string $channel, array $attributes, ?string $recipient, string $status, ?string $error): NotificationLog
     {
         return NotificationLog::create([
-            'order_id' => $order->id,
-            'channel' => $channel->name(),
+            ...$attributes,
+            'channel' => $channel,
             'recipient' => $recipient,
-            'event' => $event,
             'status' => $status,
             'error' => $error === null ? null : mb_substr($error, 0, 1000),
             'sent_at' => $status === 'sent' ? now() : null,
