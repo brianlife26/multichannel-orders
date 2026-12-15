@@ -17,6 +17,7 @@ class Shipment extends Model
     /** @var array<string, string> 物流狀態 */
     public const STATUSES = [
         'store_selected' => '已選門市',
+        'created' => '已建立物流單',
     ];
 
     public function order(): BelongsTo

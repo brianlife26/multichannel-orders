@@ -40,6 +40,11 @@ return [
     'ecpay_logistics' => [
         'merchant_id' => env('ECPAY_LOGISTICS_MERCHANT_ID'),
         'map_url' => env('ECPAY_LOGISTICS_MAP_URL', 'https://logistics-stage.ecpay.com.tw/Express/map'),
+        'hash_key' => env('ECPAY_LOGISTICS_HASH_KEY'),
+        'hash_iv' => env('ECPAY_LOGISTICS_HASH_IV'),
+        'create_url' => env('ECPAY_LOGISTICS_CREATE_URL', 'https://logistics-stage.ecpay.com.tw/Express/Create'),
+        // 寄件人姓名：綠界規定中文 2～5 字或英文 4～10 字，不可有數字與符號。
+        'sender_name' => env('ECPAY_LOGISTICS_SENDER_NAME', '展示商店'),
     ],
 
     'slack' => [
