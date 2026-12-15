@@ -40,7 +40,7 @@ test('推播到 LINE Messaging API：Bearer token、收件人、文字內容，�
             && $request['to'] === 'U0123456789abcdef0123456789abcdef'
             && $request['messages'] === [[
                 'type' => 'text',
-                'text' => "【".config('app.name')."】付款完成\n訂單：MO2612150000000301（官網）\n金額：NT$ 1,280\n收件人：王小明",
+                'text' => "【".config('app.name')."】付款完成\n訂單：MO2612150000000301（官網）\n金額：NT$ 1,280\n收件人：王○明",
             ]];
     });
 
@@ -49,6 +49,36 @@ test('推播到 LINE Messaging API：Bearer token、收件人、文字內容，�
         'event' => 'payment_completed', 'status' => 'sent', 'error' => null,
     ]);
 });
+
+test('LINE 訊息不含收件人完整姓名', function () {
+    Http::fake(['api.line.me/*' => Http::response([], 200)]);
+
+    foreach (['王小明', '歐陽小明', '林一'] as $name) {
+        $this->order->update(['recipient_name' => $name]);
+        (new Notifier([new LineChannel]))->send($this->order, 'shipped');
+    }
+
+    $texts = Http::recorded()->map(fn ($pair) => $pair[0]['messages'][0]['text'])->all();
+
+    expect($texts)->toHaveCount(3);
+    foreach (['王小明', '歐陽小明', '林一'] as $i => $name) {
+        expect($texts[$i])->not->toContain($name);
+    }
+    expect($texts[0])->toEndWith('收件人：王○明')
+        ->and($texts[1])->toEndWith('收件人：歐○○明')
+        ->and($texts[2])->toEndWith('收件人：林○');
+});
+
+test('姓名遮罩：保留第一個字和最後一個字，中間換成○', function (string $name, string $masked) {
+    expect(LineChannel::maskName($name))->toBe($masked);
+})->with([
+    ['王小明', '王○明'],
+    ['林一', '林○'],
+    ['歐陽小明', '歐○○明'],
+    ['李', '○'],
+    ['', ''],
+    ['  王小明 ', '王○明'],
+]);
 
 test('LINE 回錯誤時記下 HTTP 狀態與 LINE 的錯誤訊息，不含 token', function () {
     Http::fake(['api.line.me/*' => Http::response(['message' => 'Authentication failed. Confirm that the access token in the authorization header is valid.'], 401)]);

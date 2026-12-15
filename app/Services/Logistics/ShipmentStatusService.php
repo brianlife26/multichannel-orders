@@ -3,6 +3,7 @@
 namespace App\Services\Logistics;
 
 use App\Models\Shipment;
+use App\Services\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,6 +42,12 @@ class ShipmentStatusService
 
             if (isset(Shipment::ORDER_SHIPPING_STATUS[$next])) {
                 $shipment->order->update(['shipping_status' => Shipment::ORDER_SHIPPING_STATUS[$next]]);
+            }
+
+            if ($next === 'in_transit') {
+                // 推進到配送中＝出貨，只會發生一次（狀態只能往下一步）。交易提交後才送通知。
+                $order = $shipment->order;
+                DB::afterCommit(fn () => app(Notifier::class)->send($order, 'shipped'));
             }
 
             return $shipment;

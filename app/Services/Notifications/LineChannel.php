@@ -54,7 +54,24 @@ class LineChannel implements NotificationChannel
             '【'.config('app.name').'】'.(Notifier::EVENTS[$event] ?? $event),
             '訂單：'.$order->order_no.'（'.$order->channelLabel().'）',
             '金額：NT$ '.number_format($order->total),
-            '收件人：'.$order->recipient_name,
+            '收件人：'.self::maskName((string) $order->recipient_name),
         ]);
+    }
+
+    /**
+     * 收件人姓名遮罩：LINE 訊息會留在手機和 LINE 伺服器上，不放完整姓名。
+     * 保留第一個字和最後一個字，中間每個字換成「○」（王小明 → 王○明）；兩個字 → 王○；一個字 → ○。
+     */
+    public static function maskName(string $name): string
+    {
+        $name = trim($name);
+        $length = mb_strlen($name);
+
+        return match (true) {
+            $length === 0 => '',
+            $length === 1 => '○',
+            $length === 2 => mb_substr($name, 0, 1).'○',
+            default => mb_substr($name, 0, 1).str_repeat('○', $length - 2).mb_substr($name, -1),
+        };
     }
 }

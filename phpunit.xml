@@ -27,6 +27,9 @@
         <env name="DB_DATABASE" value="testing"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
+        <!-- 測試不能推真的 LINE：清空本機設定，需要 LINE 的測試自己用 config() 設假值並 Http::fake。 -->
+        <env name="LINE_CHANNEL_ACCESS_TOKEN" value=""/>
+        <env name="LINE_NOTIFY_TO" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\Models\Order;
 use App\Models\PaymentTransaction;
+use App\Services\Notifications\Notifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -91,6 +92,9 @@ class EcpayNotificationService
                     Log::warning('訂單已付款，又收到另一筆付款成功通知', ['order_no' => $order->order_no, 'merchant_trade_no' => $transaction->merchant_trade_no]);
                 } else {
                     $order->update(['payment_status' => 'paid']);
+                    // 只有這次真的從未付款變成已付款才通知；重複通知在上面就 return 了。
+                    // 交易提交後才送：回滾時不會先把通知發出去。Notifier 不丟例外，不影響回 1|OK。
+                    DB::afterCommit(fn () => app(Notifier::class)->send($order, 'payment_completed'));
                 }
             } elseif ($order->payment_status !== 'paid') {
                 $order->update(['payment_status' => 'failed']);

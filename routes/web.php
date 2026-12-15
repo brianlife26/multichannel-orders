@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ImportController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\ShipmentController as AdminShipmentController;
@@ -58,10 +59,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::post('/shipments/{shipment}/ecpay-order', [AdminShipmentController::class, 'store'])->middleware(['can:shipments.manage', 'throttle:10,1'])->name('shipments.ecpay-order');
     Route::post('/shipments/{shipment}/advance-status', [AdminShipmentController::class, 'advanceStatus'])->middleware(['can:shipments.manage', 'throttle:30,1'])->name('shipments.advance-status');
 
+    Route::get('/notifications', [NotificationController::class, 'index'])->middleware('can:notifications.view')->name('notifications');
+
     // 各功能區的占位頁。之後的里程碑做出功能時，把 closure 換成 Admin 底下的 Controller，can 保留。
     $sections = [
         'inventory' => ['庫存', 'inventory.view'],
-        'notifications' => ['通知紀錄', 'notifications.view'],
         'reports' => ['報表', 'reports.view'],
         'exports' => ['ERP 匯出', 'exports.run'],
     ];
