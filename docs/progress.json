@@ -1,7 +1,7 @@
 {
   "schema": "sdd-spec-progress/v1",
   "project": "multichannel-orders",
-  "current_milestone": "MS6",
+  "current_milestone": "MS7",
   "milestones": [
     {
       "id": "MS1",
@@ -127,7 +127,7 @@
     },
     {
       "id": "MS6",
-      "status": "doing",
+      "status": "done",
       "tasks": [
         {
           "id": "MS6-T1",
