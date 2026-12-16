@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Order;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Reports\ReportPeriod;
@@ -173,6 +174,87 @@ test('ReportPeriod 把台北日期換成 UTC 的查詢範圍', function () {
         ->and(ReportPeriod::fromInput(null, null))->toBeNull()
         ->and(ReportPeriod::fromInput('', ''))->toBeNull()
         ->and(ReportPeriod::fromInput('2026-12-01', '2026-13-01'))->toBeNull();
+});
+
+test('有 reports.view 但沒有 orders.view 的角色：看得到數字，但數字不帶連結', function () {
+    $role = Role::create(['name' => 'report_viewer', 'label' => '只看報表']);
+    $role->permissions()->sync(Permission::where('key', 'reports.view')->pluck('id'));
+    $user = User::factory()->withRole('report_viewer')->create();
+
+    reportOrder('website', '2026-12-10 04:00:00', 100, 'cancelled');
+    reportOrder('website', '2026-12-10 04:00:00', 100);
+
+    $html = $this->actingAs($user)
+        ->get(route('admin.reports', ['from' => '2026-12-01', 'to' => '2026-12-31']))
+        ->assertOk()->getContent();
+
+    expect(reportCell($html, 'website', 'all_orders'))->toBe(2)
+        ->and(reportCell($html, 'website', 'cancelled'))->toBe(1)
+        ->and($html)->not->toContain(route('admin.orders'));
+});
+
+test('資料裡有不認得的通路代號時照樣列出，合計也算進去', function () {
+    reportOrder('website', '2026-12-10 04:00:00', 100, 'pending', 'paid');
+    Order::factory()->create([
+        'channel' => 'yahoo',
+        'payment_status' => 'paid',
+        'total' => 300,
+        'created_at' => CarbonImmutable::parse('2026-12-10 04:00:00', 'UTC'),
+    ]);
+
+    $html = $this->actingAs($this->owner)
+        ->get(route('admin.reports', ['from' => '2026-12-01', 'to' => '2026-12-31']))
+        ->assertOk()->getContent();
+
+    expect(reportCell($html, 'yahoo', 'orders'))->toBe(1)
+        ->and(reportCell($html, 'yahoo', 'sales'))->toBe(300)
+        ->and(reportCell($html, 'total', 'orders'))->toBe(2)
+        ->and(reportCell($html, 'total', 'sales'))->toBe(400);
+});
+
+test('報表頁的期間：只填一邊當作只看那一天，起日晚於迄日時對調，不顯示格式錯誤提示', function (array $query, string $shown, int $orders) {
+    reportOrder('website', '2026-12-09 20:00:00'); // 台北 12/10 04:00
+    reportOrder('website', '2026-12-10 20:00:00'); // 台北 12/11 04:00
+
+    $html = $this->actingAs($this->owner)
+        ->get(route('admin.reports', $query))
+        ->assertOk()
+        ->assertSee($shown)
+        ->assertDontSee('data-testid="report-invalid-period"', false)
+        ->getContent();
+
+    expect(reportCell($html, 'website', 'orders'))->toBe($orders);
+})->with([
+    '只填起日' => [['from' => '2026-12-10'], '期間：2026-12-10 至 2026-12-10', 1],
+    '只填迄日' => [['to' => '2026-12-11'], '期間：2026-12-11 至 2026-12-11', 1],
+    '起迄顛倒' => [['from' => '2026-12-11', 'to' => '2026-12-10'], '期間：2026-12-10 至 2026-12-11', 2],
+]);
+
+test('合計列每一欄都等於各通路加總', function () {
+    $day = '2026-12-10 04:00:00';
+    reportOrder('website', $day, 1200, 'processing', 'paid');
+    reportOrder('website', $day, 500, 'cancelled', 'paid');
+    reportOrder('shopee', $day, 300, 'completed', 'paid');
+    reportOrder('shopee', $day, 700, 'cancelled', 'unpaid');
+    reportOrder('momo', $day, 450, 'pending', 'unpaid');
+    reportOrder('momo', $day, 650, 'shipped', 'paid');
+
+    $html = $this->actingAs($this->owner)
+        ->get(route('admin.reports', ['from' => '2026-12-01', 'to' => '2026-12-31']))
+        ->assertOk()->getContent();
+
+    foreach (['orders', 'sales', 'paid_orders', 'cancelled', 'all_orders'] as $column) {
+        $sum = array_sum(array_map(fn ($channel) => reportCell($html, $channel, $column), ['website', 'shopee', 'momo']));
+
+        expect(reportCell($html, 'total', $column))->toBe($sum, "合計的 {$column} 跟各通路加總不同");
+    }
+
+    expect(reportCell($html, 'total', 'paid_orders'))->toBe(3)
+        ->and(reportCell($html, 'total', 'cancelled'))->toBe(2);
+});
+
+test('沒登入打開報表會被導到登入頁', function () {
+    $this->get(route('admin.reports'))->assertRedirect(route('login'));
 });
 
 test('有 reports.view 的角色才打得開報表', function (string $role) {

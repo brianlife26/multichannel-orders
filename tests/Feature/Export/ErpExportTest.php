@@ -238,3 +238,101 @@ test('只有 exports.run 的角色能開匯出頁和下載', function (string $r
 test('沒登入不能下載', function () {
     $this->post(route('admin.exports.download'))->assertRedirect(route('login'));
 });
+
+test('四個文字欄位開頭像公式時都補單引號（含 Tab、CR 開頭）', function (string $prefix) {
+    $product = Product::factory()->create(['sku' => $prefix.'SKU', 'name' => $prefix.'品名']);
+    exportOrder(
+        ['order_no' => $prefix.'NO', 'channel' => 'shopee', 'channel_order_no' => $prefix.'SP'],
+        '2026-12-10 04:00:00',
+        [[$product, 1, 100]],
+    );
+
+    $csv = $this->actingAs($this->owner)
+        ->post(route('admin.exports.download'), ['from' => '2026-12-10', 'to' => '2026-12-10'])
+        ->assertOk()->getContent();
+
+    $row = exportCsvRows($csv)[0];
+
+    expect([$row['訂單編號'], $row['通路訂單號'], $row['SKU'], $row['品名']])
+        ->toBe(["'{$prefix}NO", "'{$prefix}SP", "'{$prefix}SKU", "'{$prefix}品名"]);
+})->with([
+    '等號' => ['='],
+    '加號' => ['+'],
+    '減號' => ['-'],
+    '小老鼠' => ['@'],
+    'Tab' => ["\t"],
+    'CR' => ["\r"],
+]);
+
+test('匯出的期間：只填一邊當作只匯那一天，起日晚於迄日時對調，檔名跟著實際期間', function (array $input, string $filename, array $expectedOrders) {
+    $product = Product::factory()->create();
+    exportOrder(['order_no' => 'DAY-10'], '2026-12-09 20:00:00', [[$product, 1, 100]]); // 台北 12/10 04:00
+    exportOrder(['order_no' => 'DAY-11'], '2026-12-10 20:00:00', [[$product, 1, 100]]); // 台北 12/11 04:00
+
+    $response = $this->actingAs($this->owner)
+        ->post(route('admin.exports.download'), $input)
+        ->assertOk()
+        ->assertHeader('Content-Disposition', 'attachment; filename="'.$filename.'"');
+
+    expect(array_column(exportCsvRows($response->getContent()), '訂單編號'))->toBe($expectedOrders);
+})->with([
+    '只填起日' => [['from' => '2026-12-10'], 'erp-orders-20261210-20261210.csv', ['DAY-10']],
+    '只填迄日' => [['to' => '2026-12-11'], 'erp-orders-20261211-20261211.csv', ['DAY-11']],
+    '起迄顛倒' => [['from' => '2026-12-11', 'to' => '2026-12-10'], 'erp-orders-20261210-20261211.csv', ['DAY-10', 'DAY-11']],
+]);
+
+test('期間格式不對時，匯出頁上看得到錯誤訊息', function () {
+    $this->actingAs($this->owner)
+        ->from(route('admin.exports'))
+        ->followingRedirects()
+        ->post(route('admin.exports.download'), ['from' => '2026-12-01', 'to' => 'not-a-date'])
+        ->assertOk()
+        ->assertSee('data-testid="export-error"', false)
+        ->assertSee('期間格式不對，請重新選擇日期。');
+});
+
+test('下單時間相同時依訂單內部編號排序；同一張訂單的品項依建立順序', function () {
+    $bProduct = Product::factory()->create(['sku' => 'B-SKU']);
+    $aProduct = Product::factory()->create(['sku' => 'A-SKU']);
+    $sameTime = '2026-12-10 04:00:00';
+
+    // 先建的 id 小；訂單編號和 SKU 故意取成字母順序相反，排錯就看得出來
+    exportOrder(['order_no' => 'Z-FIRST'], $sameTime, [[$bProduct, 1, 100], [$aProduct, 1, 100]]);
+    exportOrder(['order_no' => 'A-SECOND'], $sameTime, [[$aProduct, 1, 100]]);
+
+    $csv = $this->actingAs($this->owner)
+        ->post(route('admin.exports.download'), ['from' => '2026-12-10', 'to' => '2026-12-10'])
+        ->assertOk()->getContent();
+
+    $rows = exportCsvRows($csv);
+
+    expect(array_map(fn ($row) => $row['訂單編號'].'/'.$row['SKU'], $rows))
+        ->toBe(['Z-FIRST/B-SKU', 'Z-FIRST/A-SKU', 'A-SECOND/A-SKU']);
+});
+
+test('訂單超過一批（200 張）時，跨批不重複也不漏', function () {
+    // 同一個下單時間，排序只靠訂單 id，最容易在批次交界重複或漏掉
+    $orders = Order::factory()->count(405)->create(['created_at' => CarbonImmutable::parse('2026-12-10 04:00:00', 'UTC')]);
+
+    $csv = $this->actingAs($this->owner)
+        ->post(route('admin.exports.download'), ['from' => '2026-12-10', 'to' => '2026-12-10'])
+        ->assertOk()->getContent();
+
+    expect(array_column(exportCsvRows($csv), '訂單編號'))
+        ->toBe($orders->sortBy('id')->pluck('order_no')->values()->all());
+});
+
+test('同一個人一分鐘內第 11 次下載回 429', function () {
+    for ($i = 1; $i <= 10; $i++) {
+        $this->actingAs($this->owner)->post(route('admin.exports.download'))->assertOk();
+    }
+
+    $this->actingAs($this->owner)->post(route('admin.exports.download'))->assertStatus(429);
+});
+
+test('下載網址只收 POST，用 GET 打回 405', function () {
+    // 用 JSON 請求：測試環境開著除錯模式時，405 的 HTML 錯誤頁要算四十秒左右
+    $this->actingAs($this->owner)
+        ->getJson(route('admin.exports.download'))
+        ->assertStatus(405);
+});
