@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrderController;
@@ -64,10 +65,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/reports', [ReportController::class, 'index'])->middleware('can:reports.view')->name('reports');
 
+    // ERP 匯出：下載會把整段期間的訂單讀出來，限每分鐘 10 次。
+    // 下載用 POST：後台每條 GET 路由都要是選單上的一頁（AdminMenuTest），下載不是一頁。
+    Route::get('/exports', [ExportController::class, 'index'])->middleware('can:exports.run')->name('exports');
+    Route::post('/exports/download',[ExportController::class, 'download'])->middleware(['can:exports.run', 'throttle:10,1'])->name('exports.download');
+
     // 各功能區的占位頁。之後的里程碑做出功能時，把 closure 換成 Admin 底下的 Controller，can 保留。
     $sections = [
         'inventory' => ['庫存', 'inventory.view'],
-        'exports' => ['ERP 匯出', 'exports.run'],
     ];
 
     foreach ($sections as $uri => [$label, $permission]) {
