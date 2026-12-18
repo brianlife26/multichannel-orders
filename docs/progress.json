@@ -193,11 +193,11 @@
     },
     {
       "id": "MS9",
-      "status": "todo",
+      "status": "doing",
       "tasks": [
         {
           "id": "MS9-T1",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "MS9-T2",
