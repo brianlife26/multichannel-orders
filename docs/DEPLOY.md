@@ -135,8 +135,49 @@ cd <專案資料夾的完整路徑> && <PHP 路徑> artisan demo:reset >> storag
 
 ## 之後更新版本
 
+平常用 GitHub Actions 更新。Actions 不能用時，才用後面的手動上傳。
+
+### 用 GitHub Actions 更新
+
+`.github/workflows/deploy.yml` 會在 GitHub 上跑 `scripts/package.sh` 打包，再用 FTPS 傳到主機。只能手動觸發，push 不會部署。
+
+第一次使用前的設定：
+
+1. cPanel →「FTP Accounts」，建一個只給這個專案用的帳號，目錄設成專案資料夾（不是 `public/`，也不是家目錄）。
+2. GitHub repo →「Settings」→「Secrets and variables」→「Actions」，新增三個 secrets：
+
+| Secret | 值 |
+|---|---|
+| `FTP_SERVER` | FTP 主機名稱，要和主機憑證上的名稱一致，不加 `ftp://` |
+| `FTP_USERNAME` | 完整的 FTP 帳號，通常是 `<名稱>@<網域>` |
+| `FTP_PASSWORD` | 這個 FTP 帳號的密碼 |
+
+每次更新：
+
+1. 本機跑過測試，commit 並 push 到 `main`。
+2. GitHub →「Actions」→「Deploy demo site」→「Run workflow」，分支選 `main`，`mode` 選 `dry-run`。這個模式只列出會改哪些檔案，不會寫入主機。
+3. 清單沒問題，再用 `mode` 選 `deploy` 跑一次。中途不要取消，不然主機上會新舊檔案混在一起。避開台北時間 04:00 的每日重設。
+4. 如果這次有新的 migration，用一次性 Cron 跑 `migrate --force`，指令見下面手動上傳的第 3 步。Actions 不會動資料庫。
+
+要知道的事：
+
+- 上傳前會先讀主機上的 `docs/progress.json`，確認是本專案才繼續。所以第一次部署要先照前面的步驟手動上傳一次。
+- 主機上的 `.env` 和 `storage/` 不會被動到。`.env` 要改的話，用 File Manager 改。
+- 專案資料夾裡的 `.ftp-deploy-sync-state.json` 記錄上次傳了哪些檔案，不要刪。沒有這個檔案時會全部重傳，大約要半小時；有的話只傳有變動的檔案。
+- 用 File Manager 直接改過的程式檔，不會記進這份紀錄，下次部署也不會還原。改程式一律從 repo 改。
+
+失敗時看「Check remote folder」那一步的訊息：
+
+| 訊息 | 處理 |
+|---|---|
+| FTP 登入失敗 | 檢查 `FTP_USERNAME` 是不是完整帳號，再檢查密碼 |
+| 主機憑證和 FTP_SERVER 對不上 | `FTP_SERVER` 改成主機憑證上的名稱 |
+| 遠端找不到 docs/progress.json、遠端資料夾不是本專案 | 檢查 FTP 帳號的目錄設定 |
+
+### 手動上傳
+
 1. 本機 commit 後重新跑 `scripts/package.sh`，產生新的 zip。
-2. 在主機上保留 `.env`，刪掉專案資料夾裡其他舊檔案，再上傳新 zip 解壓縮。不刪就直接解壓縮覆蓋的話，程式碼裡已經刪掉的舊檔案會留在主機上。
+2. 在主機上保留 `.env`，刪掉專案資料夾裡其他舊檔案（包括 `.ftp-deploy-sync-state.json`，手動上傳後它的內容就不準了，下次用 Actions 會全部重傳），再上傳新 zip 解壓縮。不刪就直接解壓縮覆蓋的話，程式碼裡已經刪掉的舊檔案會留在主機上。
 3. 如果這次有新的 migration，用一次性 Cron 跑一次（跑完刪掉 Cron）：
 
    ```text
