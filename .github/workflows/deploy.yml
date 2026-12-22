@@ -1,0 +1,97 @@
+# 用 FTPS 把目前的 main 更新到 demo 站。只能手動觸發，push 不會部署。
+# 需要三個 repo secrets：FTP_SERVER、FTP_USERNAME、FTP_PASSWORD。
+# FTP 帳號的根目錄要設成主機上的專案資料夾。
+name: Deploy demo site
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry-run 只列出會改哪些檔案；deploy 真的上傳
+        type: choice
+        options:
+          - dry-run
+          - deploy
+        default: dry-run
+
+permissions:
+  contents: read
+
+# 同時只跑一個，避免兩次部署搶寫同一個資料夾
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # 會碰到 FTP 密碼或打包內容的第三方 action 釘在固定 commit，不跟著 tag 變動
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # 和手動部署用同一支腳本，檢查也一樣
+      - name: Package
+        run: |
+          bash scripts/package.sh
+          mkdir release
+          unzip -q dist/multichannel-orders-*.zip -d release
+
+      # FTP 根目錄設錯的話，檔案會傳到別的地方，所以先確認遠端真的是本專案
+      - name: Check remote folder
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          code=0
+          curl -sS --ssl-reqd --connect-timeout 30 --max-time 60 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            -o remote-progress.json "ftp://$FTP_SERVER/docs/progress.json" || code=$?
+          case "$code" in
+            0) ;;
+            60) echo "::error::主機憑證和 FTP_SERVER 對不上，請改用憑證上的主機名稱"; exit 1 ;;
+            67) echo "::error::FTP 登入失敗，請檢查 FTP_USERNAME、FTP_PASSWORD"; exit 1 ;;
+            9|19|78) echo "::error::遠端找不到 docs/progress.json，FTP 根目錄可能不是專案資料夾"; exit 1 ;;
+            *) echo "::error::連不上 FTP（curl 代碼 $code）"; exit 1 ;;
+          esac
+          if ! grep -q '"project": "multichannel-orders"' remote-progress.json; then
+            echo "::error::遠端資料夾不是本專案，停止部署"
+            exit 1
+          fi
+          echo "遠端資料夾確認是 multichannel-orders"
+
+      # 主機上的 .env 和 storage/（log、快取）不碰
+      - name: Sync over FTPS
+        uses: SamKirkland/FTP-Deploy-Action@3a9c65ae0fc12ac924ccef8afc26941cc43aad0b # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: strict
+          local-dir: ./release/
+          server-dir: ./
+          dry-run: ${{ inputs.mode != 'deploy' }}
+          exclude: |
+            .env
+            storage/**
+            **/.git*
+            **/.git*/**
+
+      - name: Health check
+        if: inputs.mode == 'deploy'
+        run: curl -fsS --retry 3 --retry-delay 5 -o /dev/null https://orders.brian4ai.com/up
