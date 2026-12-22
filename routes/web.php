@@ -16,9 +16,8 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// 網站首頁直接轉到官網下單頁；後台從 /login 進。
+Route::redirect('/', '/shop');
 
 // 官網下單：不需要登入。訂單頁只接受簽章網址，改網址看不到別人的訂單。
 Route::get('/shop', [CheckoutController::class, 'create'])->name('storefront.checkout');

@@ -1,7 +1,5 @@
 <?php
 
-test('the application returns a successful response', function () {
-    $response = $this->get('/');
-
-    $response->assertStatus(200);
+test('打開網站首頁會轉到官網下單頁', function () {
+    $this->get('/')->assertRedirectToRoute('storefront.checkout');
 });
