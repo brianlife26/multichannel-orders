@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoOrderSeeder;
 use Database\Seeders\DemoUserSeeder;
+use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel;
@@ -117,7 +118,7 @@ test('排程每天台北時間 04:00 跑 demo:reset，只在 demo 環境', funct
     $this->app->make(Kernel::class)->all();
 
     $events = collect($this->app->make(Schedule::class)->events())
-        ->filter(fn (Event $event) => str_contains((string) $event->command, 'demo:reset'))
+        ->filter(fn (Event $event) => str_contains($event->command.$event->description, 'demo:reset'))
         ->values();
 
     expect($events)->toHaveCount(1);
@@ -128,4 +129,26 @@ test('排程每天台北時間 04:00 跑 demo:reset，只在 demo 環境', funct
         ->and($event->runsInEnvironment('demo'))->toBeTrue()
         ->and($event->runsInEnvironment('local'))->toBeFalse()
         ->and($event->runsInEnvironment('production'))->toBeFalse();
+
+    // 真的執行排程這一筆，確認資料會重設。
+    $this->app['env'] = DemoResetCommand::DEMO_ENV;
+    Order::factory()->create();
+    $event->run($this->app);
+
+    expect($event->exitCode)->toBe(0)
+        ->and(Order::count())->toBe(DemoOrderSeeder::ORDER_COUNT);
+});
+
+test('排程不用 demo 主機停用的 PHP 函式（proc_open、pcntl_signal）', function () {
+    $this->app->make(Kernel::class)->all();
+
+    // Schedule::command、Schedule::exec 會用 proc_open 另開程序；Schedule::call 是 CallbackEvent，不會。
+    // releaseOnTerminationSignals 開著時，PHP 有 pcntl 擴充就會呼叫 pcntl_signal。
+    $offending = collect($this->app->make(Schedule::class)->events())
+        ->reject(fn (Event $event) => $event instanceof CallbackEvent && ! $event->releaseOnTerminationSignals)
+        ->map(fn (Event $event) => $event->getSummaryForDisplay())
+        ->values()
+        ->all();
+
+    expect($offending)->toBe([]);
 });

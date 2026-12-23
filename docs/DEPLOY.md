@@ -122,6 +122,8 @@ cd <專案資料夾的完整路徑> && <PHP 路徑> artisan demo:reset >> storag
 
 - 每天台北時間 04:00 的 `demo:reset` 由 `routes/console.php` 的排程決定，Cron 本身不用管時區。
 - 排程只在 `APP_ENV=demo` 登記，指令本身也會再檢查一次環境。
+- 很多虛擬主機會停用 `proc_open`、`pcntl_signal` 等 PHP 函式，`Schedule::command` 會因此失敗。本專案的排程用 `Schedule::call` 在同一個程序裡執行，新增排程時也要照這個寫法，`tests/Feature/Demo/DemoResetTest.php` 會檢查。
+- 設好的隔天要確認真的有重設：後台訂單的建立時間會往後移一天。沒變的話，把指令的 `/dev/null` 換成 `storage/logs/schedule.log`，等下一次 04:00 後看紀錄。
 - 重設時會一起清掉 session，那一刻已登入的人會被登出。
 
 ## 六、上線後檢查
