@@ -75,7 +75,7 @@ cPanel →「MySQL Databases」（或「Manage My Databases」）：
 | `DB_CONNECTION` | `mysql` | |
 | `DB_HOST` | `localhost` | 大多數 cPanel 主機的資料庫在同一台；以主機商的說明為準 |
 | `DB_PORT` | `3306` | |
-| `DB_DATABASE`、`DB_USERNAME`、`DB_PASSWORD` | 第三步建的值 | 記得把這幾行前面的 `#` 拿掉 |
+| `DB_DATABASE`、`DB_USERNAME`、`DB_PASSWORD` | 第三步建的值 | `.env.example` 裡是本機 Docker 用的值，三個都要換掉 |
 | `SESSION_SECURE_COOKIE` | `true` | 新增這一行。登入 cookie 只走 https |
 | `QUEUE_CONNECTION` | `sync` | 主機不能跑常駐程式，佇列一律同步執行 |
 | `MAIL_MAILER` | `log` | demo 站不真的寄信：訪客下單時可以自己填 Email，真的寄出去等於任何人都能透過主機寄信給任意地址。通知紀錄頁照常有資料，信件內容寫進 `storage/logs/` |

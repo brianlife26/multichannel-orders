@@ -6,7 +6,17 @@
 
 ## Demo
 
-（待 MS9 上線後補：demo 網址、三組 demo 帳號）
+網址：https://orders.brian4ai.com （首頁是官網下單頁，後台從 [/login](https://orders.brian4ai.com/login) 進）
+
+| 角色 | 帳號 | 密碼 | 登入後看得到 |
+|---|---|---|---|
+| 老闆 | `owner@example.com` | `password` | 全部功能 |
+| 客服 | `support@example.com` | `password` | 訂單、訂單匯入、庫存、金流紀錄、通知紀錄 |
+| 倉管 | `warehouse@example.com` | `password` | 訂單、庫存、物流 |
+
+- 蝦皮、momo 的訂單是模擬資料；付款與物流走綠界的測試環境，不會真的扣款或出貨。
+- 「庫存」選單目前是占位頁，還沒有內容；庫存低於門檻的商品會顯示在後台上方的橫幅。
+- 每天台北時間 04:00 清空並重灌 demo 資料，之前的操作不會留下來。請不要填真實個資。
 
 ## 三個故事
 
@@ -60,24 +70,58 @@ docker compose exec -T laravel.test php artisan test --filter='CrossRoleUrl|Admi
 
 ## 本機啟動
 
-需要 Docker Desktop。以下指令都在專案根目錄執行。
+需要 Git 和 Docker Desktop，電腦上不用裝 PHP 或 Node.js。會用到 80、3306、5173、1025、8025 這幾個埠號，被占用時先看下面的「埠號被占用」。
 
-```bash
-cp .env.example .env
-docker compose up -d
-docker compose exec -T laravel.test composer install
-docker compose exec -T laravel.test php artisan key:generate
-docker compose exec -T laravel.test php artisan migrate
-docker compose exec -T laravel.test npm install
-docker compose exec -T laravel.test npm run dev
-```
+1. 下載專案，用容器裝 PHP 套件。`compose.yaml` 會用到 `vendor/` 裡的檔案，所以這一步要在啟動容器之前做。
 
-開 http://localhost/ 。
+   ```bash
+   git clone https://github.com/brianlife26/multichannel-orders.git
+   cd multichannel-orders
+   docker run --rm -v "${PWD}:/app" -w /app laravelsail/php84-composer:latest composer install
+   ```
+
+2. 建立設定檔並啟動容器。第一次會建置映像檔，要等幾分鐘。
+
+   ```bash
+   cp .env.example .env
+   docker compose up -d
+   ```
+
+3. 產生金鑰、建資料表並灌入假資料。出現 `Connection refused` 代表 MySQL 還在初始化，等半分鐘再執行一次。
+
+   ```bash
+   docker compose exec -T laravel.test php artisan key:generate
+   docker compose exec -T laravel.test php artisan migrate --seed
+   ```
+
+4. 裝前端套件並編譯。
+
+   ```bash
+   docker compose exec -T laravel.test npm install
+   docker compose exec -T laravel.test npm run build
+   ```
+
+開 http://localhost/ 是官網下單頁，http://localhost/login 是後台登入，帳號和上面的 demo 相同。系統寄出的信在 http://localhost:8025/ 看。
+
+要改前端時，把第 4 步的 `npm run build` 換成 `npm run dev`，存檔後瀏覽器會自動更新。
 
 跑測試：
 
 ```bash
 docker compose exec -T laravel.test php artisan test
+```
+
+### 埠號被占用
+
+在 `.env` 加上要改的埠號，再執行 `docker compose up -d`。例如網站改用 8090 時，網址是 http://localhost:8090/ ，原本的 `APP_URL` 也要一起改：
+
+```ini
+APP_URL=http://localhost:8090
+APP_PORT=8090
+FORWARD_DB_PORT=33068
+VITE_PORT=5190
+FORWARD_MAILPIT_PORT=1035
+FORWARD_MAILPIT_DASHBOARD_PORT=8035
 ```
 
 ### 在 Windows 上開發
