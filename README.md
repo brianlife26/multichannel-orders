@@ -10,11 +10,46 @@
 
 ## 三個故事
 
-（待 MS10 補，各連到對應的測試檔）
+每個故事都有對應的自動測試，測試跑在真的 MySQL 上。
 
-1. 不會賣超
-2. 付款通知不重複入帳
-3. 權限照角色走
+### 1. 不會賣超
+
+**情境**：官網、蝦皮、momo 共用一份庫存。某商品只剩 1 件，兩張訂單同時進來搶。
+
+**做法**：三個通路的訂單扣庫存都走 [InventoryService](app/Services/Inventory/InventoryService.php)。它在資料庫交易裡先鎖住商品列（`SELECT ... FOR UPDATE`）再讀庫存，後到的訂單要等前一張處理完，才會讀到扣過的數字。一張訂單只要有一項商品不夠，就整張都不扣。
+
+**測試**：[OversellTest.php](tests/Feature/Inventory/OversellTest.php) 開兩個獨立的 PHP 程序，讓它們卡在同一把鎖上再同時放行。結果必須是一張成功、一張庫存不足，庫存剩 0，庫存異動紀錄只有一筆。
+
+```bash
+docker compose exec -T laravel.test php artisan test --filter=Oversell
+```
+
+### 2. 付款通知不重複入帳
+
+**情境**：綠界沒收到商店回應的 `1|OK` 時，會重送同一筆付款通知，所以同一筆通知可能來好幾次。
+
+**做法**：[EcpayNotificationService](app/Services/Payment/EcpayNotificationService.php) 先驗證檢查碼，再鎖住那筆金流紀錄。已經處理過的通知照樣回 `1|OK` 讓綠界停止重送，但不再改任何資料。
+
+**測試**：[PaymentIdempotencyTest.php](tests/Feature/Payment/PaymentIdempotencyTest.php) 把同一筆通知送兩次，中間把時間往後推 5 分鐘。兩次都要回 `1|OK`，而且第二次之後，訂單和金流紀錄的每個欄位都要和第一次之後一樣。付款失敗的通知重送也有測。
+
+```bash
+docker compose exec -T laravel.test php artisan test --filter=PaymentIdempotency
+```
+
+### 3. 權限照角色走
+
+**情境**：後台有老闆、客服、倉管三種角色。客服的選單上沒有物流頁，但客服知道網址，直接在網址列輸入。
+
+**做法**：權限由後端檢查，不只是藏選單。除了後台首頁，[每條後台路由](routes/web.php)都掛了權限檢查，沒有權限就回 403。
+
+**測試**：
+
+- [CrossRoleUrlTest.php](tests/Feature/Permission/CrossRoleUrlTest.php)：客服走真的登入流程後直接打物流網址，必須回 403；倉管和老闆打同一個網址，必須回 200。
+- [AdminRouteGuardTest.php](tests/Feature/Permission/AdminRouteGuardTest.php)：檢查有沒有後台路由漏掛權限，並用三種角色逐一開啟每個後台頁面，有權限回 200、沒權限回 403。
+
+```bash
+docker compose exec -T laravel.test php artisan test --filter='CrossRoleUrl|AdminRouteGuard'
+```
 
 ## 技術棧
 

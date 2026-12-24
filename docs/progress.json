@@ -219,11 +219,11 @@
     },
     {
       "id": "MS10",
-      "status": "todo",
+      "status": "doing",
       "tasks": [
         {
           "id": "MS10-T1",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "MS10-T2",
