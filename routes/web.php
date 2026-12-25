@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\ImportController;
+use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
@@ -69,14 +70,5 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/exports', [ExportController::class, 'index'])->middleware('can:exports.run')->name('exports');
     Route::post('/exports/download',[ExportController::class, 'download'])->middleware(['can:exports.run', 'throttle:10,1'])->name('exports.download');
 
-    // 各功能區的占位頁。之後的里程碑做出功能時，把 closure 換成 Admin 底下的 Controller，can 保留。
-    $sections = [
-        'inventory' => ['庫存', 'inventory.view'],
-    ];
-
-    foreach ($sections as $uri => [$label, $permission]) {
-        Route::get("/{$uri}", fn () => view('layouts.admin', ['placeholder' => $label]))
-            ->middleware("can:{$permission}")
-            ->name($uri);
-    }
+    Route::get('/inventory', [InventoryController::class, 'index'])->middleware('can:inventory.view')->name('inventory');
 });
