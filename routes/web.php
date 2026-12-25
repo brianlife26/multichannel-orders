@@ -71,4 +71,5 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::post('/exports/download',[ExportController::class, 'download'])->middleware(['can:exports.run', 'throttle:10,1'])->name('exports.download');
 
     Route::get('/inventory', [InventoryController::class, 'index'])->middleware('can:inventory.view')->name('inventory');
+    Route::post('/inventory/{product}/restock', [InventoryController::class, 'restock'])->middleware(['can:inventory.update', 'throttle:30,1'])->name('inventory.restock');
 });
