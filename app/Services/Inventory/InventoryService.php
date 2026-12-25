@@ -8,9 +8,10 @@ use App\Models\StockMovement;
 use App\Services\Notifications\Notifier;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
- * 三個通路共用的一份庫存。所有扣庫存都走這裡，不在別處直接改 products.stock。
+ * 三個通路共用的一份庫存。所有庫存增減都走這裡，不在別處直接改 products.stock。
  */
 class InventoryService
 {
@@ -92,6 +93,30 @@ class InventoryService
                     }
                 });
             }
+        });
+    }
+
+    /**
+     * 補貨：增加一個商品的庫存，並寫一筆庫存異動紀錄。
+     *
+     * 和 reserve() 鎖同一列，補貨和扣庫存同時進來時會排隊，兩邊的數字都算得到。
+     * 本身沒有防重複呼叫，表單重複送出由 Controller 擋。
+     */
+    public function restock(Product $product, int $quantity): StockMovement
+    {
+        if ($quantity < 1) {
+            throw new InvalidArgumentException("補貨數量必須是正整數，收到 {$quantity}。");
+        }
+
+        return DB::transaction(function () use ($product, $quantity) {
+            // 傳進來的 $product 可能是舊的，鎖住後重讀一次。
+            $locked = Product::whereKey($product->getKey())->lockForUpdate()->firstOrFail();
+            $locked->increment('stock', $quantity);
+
+            return $locked->stockMovements()->create([
+                'change' => $quantity,
+                'reason' => StockMovement::REASON_ADJUST,
+            ]);
         });
     }
 

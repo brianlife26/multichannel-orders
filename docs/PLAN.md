@@ -15,6 +15,7 @@ session 用量接近 70% 且停在檢查點時寫交接清單，開新視窗接�
 | MS8 | 報表與 ERP 匯出 | MS7 | 3 |
 | MS9 | demo 上線 | MS8 | 5 |
 | MS10 | 文件收尾 | MS9 | 4 |
+| MS11 | 庫存頁與補貨 | MS10 | 3 |
 
 ## MS1｜環境與專案骨架
 
@@ -340,3 +341,38 @@ session 用量接近 70% 且停在檢查點時寫交接清單，開新視窗接�
 |---|---|---|
 | MS10-A1 | 全部測試通過 | `docker compose exec laravel.test php artisan test` |
 | MS10-A2 | 錄影完成 | 手動：依錄影腳本錄 2～3 分鐘影片 |
+
+## MS11｜庫存頁與補貨
+
+目標：後台庫存頁列出每個商品的庫存，老闆與倉管可以補貨，每次補貨都留下庫存異動紀錄。
+
+依賴：MS10。涵蓋功能：F5 共用庫存與防超賣（補上補貨入口）。
+
+不做：付款失敗回補庫存、手動減少庫存（盤點、報廢）、新增或編輯商品、修改低庫存門檻、記錄補貨的操作人。不改資料表。
+
+開發方式：在 `ms11-inventory-restock` 分支施工，每個任務一個 commit，整個里程碑開一個 PR 合併進 `main`。push、開 PR 與合併由使用者執行。
+
+可修改範圍（files_in_scope）：
+
+- `app/Services/Inventory/`
+- `app/Http/Controllers/Admin/`
+- `app/Models/StockMovement.php`
+- `routes/web.php`
+- `resources/views/admin/`
+- `resources/views/layouts/admin.blade.php`
+- `tests/Feature/Inventory/`
+- `docs/SDD.md`
+- `README.md`
+- `AI_LOG.md`
+
+任務（每個任務完成＝一個檢查點）：
+
+- [ ] MS11-T1：`InventoryService::restock()`：鎖住商品列後加庫存，並寫一筆 `reason = adjust` 的異動紀錄；數量必須是正整數；附測試，SDD 的介面契約補上這個方法
+- [ ] MS11-T2：庫存頁（`inventory.view`）：列出 SKU、商品名稱、庫存、門檻、是否低庫存，以及最近的庫存異動；取代占位頁，並移除不再使用的占位頁程式；附測試
+- [ ] MS11-T3：補貨表單（`inventory.update`）：每次補 1～9999 件，同一張表單重複送出只加一次；客服看不到表單，直接送出請求回 403；附測試，並更新 README 與 AI_LOG 裡「庫存頁是占位頁」的說明
+
+| 驗收 | 標準 | 驗證方式 |
+|---|---|---|
+| MS11-A1 | 庫存測試通過，包含補貨、重複送出、權限與原有的超賣測試 | `docker compose exec laravel.test php artisan test --filter=Inventory` |
+| MS11-A2 | 全部測試通過 | `docker compose exec laravel.test php artisan test` |
+| MS11-A3 | 補貨後庫存與異動紀錄一致，超過門檻後低庫存橫幅不再列出該商品 | 手動：以倉管帳號對一個低庫存商品補貨，確認庫存數字、異動紀錄與橫幅；再用客服帳號確認看得到庫存、沒有補貨表單 |
