@@ -114,6 +114,7 @@ AI 在本專案扮演的角色：資深 Laravel 工程師兼教練：每一步�
 |---|---|---|
 | `ChannelImporter::import(file)` | 模擬訂單檔 | ImportBatch（成功、失敗筆數與錯誤明細） |
 | `InventoryService::reserve(order)` | 含品項的訂單 | 扣庫存成功，或丟出庫存不足例外且不扣任何一件 |
+| `InventoryService::restock(product, quantity)` | 商品與正整數數量 | 增加庫存並寫一筆 stock_movements（reason = adjust）；數量小於 1 丟出例外 |
 | `POST /payments/ecpay/notify` | 綠界付款通知（含 CheckMacValue） | 字串 1|OK；重複通知不重複入帳 |
 | `Notifier::send(order, event)` | 訂單與事件 | 每個管道一筆 notification_logs |
 | `ErpExporter::export(from, to)` | 日期區間 | CSV，欄位定義寫在 docs/erp-export.md |
